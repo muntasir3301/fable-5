@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fable-5 — Reference Library</title>
+    <title>Fable-5 — MRI Reference Library</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -13,7 +13,7 @@
           <img src="img/logo.svg" alt="Fable-5 Logo" class="header-logo" />
           <span>Fable</span>-5
         </a>
-        <nav>
+        <nav aria-label="Primary">
           <a href="index.html">Home</a>
           <a href="courses.html">Courses</a>
           <a href="quiz.html">Quiz</a>
@@ -22,274 +22,486 @@
       </div>
     </header>
 
-    <div class="container">
+    <main class="container">
       <h1>MRI Reference Library</h1>
-      <p>
-        A quick-lookup handbook and reference guide for MRI physics formulas,
-        sequence characteristics, tissue relaxation properties, and scanner
-        safety standards.
+      <p class="lead">
+        A quick-lookup handbook for MRI physics principles, pulse sequence
+        characteristics, spatial encoding, artifact remedies, and clinical safety
+        zones. Select a category below to filter entries.
       </p>
 
-      <input
-        type="text"
-        class="search-box"
-        placeholder="Search reference entries (e.g. T1, FLAIR, SAR, Chemical Shift)..."
-      />
+      <div class="ref-filter-scope">
+        <input
+          type="radio"
+          name="ref-filter"
+          id="rf-all"
+          class="filter-radio"
+          checked
+        />
+        <input
+          type="radio"
+          name="ref-filter"
+          id="rf-contrast"
+          class="filter-radio"
+        />
+        <input
+          type="radio"
+          name="ref-filter"
+          id="rf-sequences"
+          class="filter-radio"
+        />
+        <input
+          type="radio"
+          name="ref-filter"
+          id="rf-encoding"
+          class="filter-radio"
+        />
+        <input
+          type="radio"
+          name="ref-filter"
+          id="rf-artifacts"
+          class="filter-radio"
+        />
+        <input
+          type="radio"
+          name="ref-filter"
+          id="rf-safety"
+          class="filter-radio"
+        />
 
-      <div class="ref-layout">
-        <aside class="ref-sidebar">
-          <div class="card">
-            <h3 style="margin-bottom: 12px; font-size: 16px">Topics</h3>
-            <ul class="ref-sidebar-list">
-              <li><a href="#" class="active">All Topics (6)</a></li>
-              <li><a href="#">Contrast &amp; Weighting</a></li>
-              <li><a href="#">Pulse Sequences</a></li>
-              <li><a href="#">Spatial Encoding</a></li>
-              <li><a href="#">Artifacts &amp; Fixes</a></li>
-              <li><a href="#">MR Safety &amp; SAR</a></li>
-            </ul>
-          </div>
-
-          <div class="card" style="margin-top: 15px">
-            <h3 style="margin-bottom: 10px; font-size: 15px">
-              Field Strengths
-            </h3>
-            <p style="font-size: 13px; margin: 0; color: #94a3b8">
-              Hydrogen Larmor frequency:<br />
-              <strong>1.5 Tesla:</strong> ~63.86 MHz<br />
-              <strong>3.0 Tesla:</strong> ~127.73 MHz
-            </p>
-          </div>
-        </aside>
-
-        <main class="ref-content">
-          <div class="ref-item">
-            <span class="card-tag">Contrast &amp; Weighting</span>
-            <h3>What makes an image T1-weighted?</h3>
-            <p>
-              T1 weighting comes from a <strong>short TR</strong> and a
-              <strong>short TE</strong>. A short TR does not give tissues time
-              to fully recover their longitudinal magnetization along the main
-              magnetic field. Consequently, tissues with short T1 relaxation
-              times (such as fat) recover more longitudinal signal and appear
-              bright, while tissues with long T1 (such as water and CSF) stay
-              dark. The short TE keeps transverse T2 differences from dominating
-              the image.
-            </p>
-            <img
-              src="img/quiz-t1.jpg"
-              alt="T1 Weighted Brain MRI Scan"
-              class="ref-thumb"
-            />
-            <div class="image-caption">
-              Figure 1: Axial T1 brain scan demonstrating dark ventricular fluid
-              and bright white matter.
+        <div class="ref-layout">
+          <aside class="ref-sidebar">
+            <div class="card">
+              <h3>Topics</h3>
+              <ul class="ref-sidebar-list">
+                <li>
+                  <label for="rf-all" class="sidebar-filter">
+                    <span>All Topics</span>
+                    <span class="count-pill">8</span>
+                  </label>
+                </li>
+                <li>
+                  <label for="rf-contrast" class="sidebar-filter">
+                    <span>Contrast &amp; Weighting</span>
+                    <span class="count-pill">2</span>
+                  </label>
+                </li>
+                <li>
+                  <label for="rf-sequences" class="sidebar-filter">
+                    <span>Pulse Sequences</span>
+                    <span class="count-pill">2</span>
+                  </label>
+                </li>
+                <li>
+                  <label for="rf-encoding" class="sidebar-filter">
+                    <span>Spatial Encoding</span>
+                    <span class="count-pill">1</span>
+                  </label>
+                </li>
+                <li>
+                  <label for="rf-artifacts" class="sidebar-filter">
+                    <span>Artifacts &amp; Fixes</span>
+                    <span class="count-pill">2</span>
+                  </label>
+                </li>
+                <li>
+                  <label for="rf-safety" class="sidebar-filter">
+                    <span>MR Safety &amp; SAR</span>
+                    <span class="count-pill">1</span>
+                  </label>
+                </li>
+              </ul>
             </div>
-            <ul class="keypoints-list">
-              <li>
-                <strong>Parameters:</strong> Short TR (300–600 ms) and Short TE
-                (10–25 ms).
-              </li>
-              <li>
-                <strong>Appearance:</strong> Fat is bright, white matter is
-                bright, gray matter is intermediate, CSF/fluid is dark.
-              </li>
-              <li>
-                <strong>Clinical Use:</strong> Excellent for anatomical detail
-                and post-contrast gadolinium studies.
-              </li>
-            </ul>
-          </div>
 
-          <div class="ref-item">
-            <span class="card-tag">Contrast &amp; Weighting</span>
-            <h3>Why is fluid bright on a T2-weighted image?</h3>
-            <p>
-              T2 weighting requires a <strong>long TR</strong> and a
-              <strong>long TE</strong>. The long TE allows transverse
-              magnetization to dephase and decay before the echo signal is
-              acquired. Tissues with long T2 relaxation times (such as water,
-              CSF, and edematous fluid) retain their transverse coherence and
-              remain bright, whereas short-T2 tissues decay quickly and appear
-              dark.
-            </p>
-            <img
-              src="img/quiz-t2.jpg"
-              alt="T2 Weighted Brain MRI Scan"
-              class="ref-thumb"
-            />
-            <div class="image-caption">
-              Figure 2: Axial T2 brain scan showing hyperintense (bright white)
-              cerebrospinal fluid.
+            <div class="card">
+              <h3>Field Strengths</h3>
+              <div class="field-list">
+                <div class="field-row">
+                  <span>1.5 Tesla</span>
+                  <span>~63.86 MHz</span>
+                </div>
+                <div class="field-row">
+                  <span>3.0 Tesla</span>
+                  <span>~127.73 MHz</span>
+                </div>
+                <div class="field-row">
+                  <span>&gamma; (&sup1;H)</span>
+                  <span>42.58 MHz/T</span>
+                </div>
+              </div>
             </div>
-            <ul class="keypoints-list">
-              <li>
-                <strong>Parameters:</strong> Long TR (> 2000 ms) and Long TE (>
-                80 ms).
-              </li>
-              <li>
-                <strong>Appearance:</strong> Fluid and CSF are very bright;
-                muscle and cortical bone are dark.
-              </li>
-              <li>
-                <strong>Clinical Use:</strong> Sensitive for detecting
-                pathology, inflammation, edema, and tumors.
-              </li>
-            </ul>
-          </div>
+          </aside>
 
-          <div class="ref-item">
-            <span class="card-tag">Pulse Sequences</span>
-            <h3>How does Spin Echo differ from Gradient Echo?</h3>
-            <p>
-              <strong>Spin Echo (SE)</strong> uses an initial 90° RF excitation
-              pulse followed by a 180° RF refocusing pulse. The 180° pulse
-              inverts the dephasing spins, cancelling out fixed static field
-              inhomogeneities and chemical shifts to yield true T2 contrast.<br /><br />
-              <strong>Gradient Echo (GRE)</strong> refocuses transverse
-              magnetization using a bipolar gradient reversal rather than an RF
-              pulse. It typically employs flip angles less than 90°, allowing
-              much shorter TRs and faster scan times, but remains subject to T2*
-              susceptibility dephasing.
-            </p>
-            <img
-              src="img/contrast-t1-pd-t2.jpg"
-              alt="Pulse Sequence Contrast Comparison"
-              class="ref-thumb"
-              style="max-width: 380px"
-            />
-            <div class="image-caption">
-              Figure 3: Spin echo contrast spectrum across differing TR and TE
-              values.
-            </div>
-            <ul class="keypoints-list">
-              <li>
-                <strong>Spin Echo:</strong> Clean true T2 contrast, higher RF
-                energy deposition (higher SAR), longer scan times.
-              </li>
-              <li>
-                <strong>Gradient Echo:</strong> Fast 2D/3D imaging, low SAR,
-                sensitive to hemorrhage and iron deposits (T2*).
-              </li>
-            </ul>
-          </div>
+          <div class="ref-content">
+            <article class="ref-item" data-cat="contrast">
+              <span class="card-tag tag-beginner">Contrast &amp; Weighting</span>
+              <h3>What makes an image T1-weighted?</h3>
+              <p>
+                T1 weighting comes from a <strong>short TR</strong> and a
+                <strong>short TE</strong>. A short TR does not give tissues time
+                to fully recover their longitudinal magnetization along the main
+                magnetic field. Consequently, tissues with short T1 relaxation
+                times (such as fat) recover more longitudinal signal and appear
+                bright, while tissues with long T1 (such as water and CSF) stay
+                dark. The short TE keeps transverse T2 differences from
+                dominating the image.
+              </p>
+              <div class="scan-viewport ref-figure">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 1</span>
+                  <span class="viewport-params">TR 500 &bull; TE 12 ms</span>
+                </div>
+                <img src="img/quiz-t1.jpg" alt="T1 Weighted Brain MRI Scan" />
+                <div class="image-caption">
+                  Axial T1 brain scan demonstrating dark ventricular fluid and
+                  bright white matter.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Parameters:</strong> Short TR (300&ndash;600 ms) and
+                  Short TE (10&ndash;25 ms).
+                </li>
+                <li>
+                  <strong>Appearance:</strong> Fat is bright, white matter is
+                  bright, gray matter is intermediate, CSF/fluid is dark.
+                </li>
+                <li>
+                  <strong>Clinical Use:</strong> Excellent for anatomical detail
+                  and post-contrast gadolinium studies.
+                </li>
+              </ul>
+            </article>
 
-          <div class="ref-item">
-            <span class="card-tag">Pulse Sequences</span>
-            <h3>What is FLAIR and when is it used?</h3>
-            <p>
-              <strong>FLAIR (Fluid-Attenuated Inversion Recovery)</strong> is an
-              inversion recovery sequence designed to suppress the high signal
-              of cerebrospinal fluid (CSF) while maintaining heavy T2 weighting
-              in brain tissue. By setting the Inversion Time (TI) to match the
-              zero-crossing null point of CSF (approx. 2000–2500 ms), fluid
-              appears dark, making hyperintense periventricular lesions stand
-              out clearly.
-            </p>
-            <img
-              src="img/quiz-flair.jpg"
-              alt="FLAIR Brain MRI Scan"
-              class="ref-thumb"
-            />
-            <div class="image-caption">
-              Figure 4: FLAIR brain scan with fluid nulled dark, highlighting
-              periventricular white matter lesions.
-            </div>
-            <ul class="keypoints-list">
-              <li>
-                <strong>Key Parameter:</strong> Inversion Time (TI) ~ 2200–2500
-                ms at 1.5T / 3T.
-              </li>
-              <li>
-                <strong>Appearance:</strong> Brain parenchyma displays T2
-                contrast, but ventricles and sulcal CSF are completely dark.
-              </li>
-              <li>
-                <strong>Clinical Value:</strong> Standard of care for diagnosing
-                multiple sclerosis plaques, infarction, and subarachnoid
-                hemorrhage.
-              </li>
-            </ul>
-          </div>
+            <article class="ref-item" data-cat="contrast">
+              <span class="card-tag tag-beginner">Contrast &amp; Weighting</span>
+              <h3>Why is fluid bright on a T2-weighted image?</h3>
+              <p>
+                T2 weighting requires a <strong>long TR</strong> and a
+                <strong>long TE</strong>. The long TE allows transverse
+                magnetization to dephase and decay before the echo signal is
+                acquired. Tissues with long T2 relaxation times (such as water,
+                CSF, and edematous fluid) retain their transverse coherence and
+                remain bright, whereas short-T2 tissues decay quickly and appear
+                dark.
+              </p>
+              <div class="scan-viewport ref-figure">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 2</span>
+                  <span class="viewport-params">TR 4000 &bull; TE 100 ms</span>
+                </div>
+                <img src="img/quiz-t2.jpg" alt="T2 Weighted Brain MRI Scan" />
+                <div class="image-caption">
+                  Axial T2 brain scan showing hyperintense (bright white)
+                  cerebrospinal fluid.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Parameters:</strong> Long TR (&gt; 2000 ms) and Long
+                  TE (&gt; 80 ms).
+                </li>
+                <li>
+                  <strong>Appearance:</strong> Fluid and CSF are very bright;
+                  muscle and cortical bone are dark.
+                </li>
+                <li>
+                  <strong>Clinical Use:</strong> Sensitive for detecting
+                  pathology, inflammation, edema, and tumors.
+                </li>
+              </ul>
+            </article>
 
-          <div class="ref-item">
-            <span class="card-tag">Artifacts &amp; Fixes</span>
-            <h3>What is Chemical Shift Artifact?</h3>
-            <p>
-              Chemical shift artifact occurs because hydrogen protons in fat
-              molecules precess at a slightly lower resonant frequency than
-              protons in water molecules (approximately 3.5 parts-per-million
-              difference). When frequency encoding is used to map spatial
-              position, fat tissue is mapped a few pixels away from its true
-              physical location relative to water.
-            </p>
-            <img
-              src="img/artifact-chemical-shift.jpg"
-              alt="Chemical Shift Artifact on MRI"
-              class="ref-thumb"
-            />
-            <div class="image-caption">
-              Figure 5: Chemical shift artifact visible at tissue boundaries
-              along the frequency readout axis.
-            </div>
-            <ul class="keypoints-list">
-              <li>
-                <strong>Visual Manifestation:</strong> A dark boundary on one
-                side of an organ and a bright boundary on the opposite side.
-              </li>
-              <li>
-                <strong>Direction:</strong> Occurs strictly along the
-                Frequency-Encoding axis (never along phase encoding).
-              </li>
-              <li>
-                <strong>Remedy:</strong> Increase receiver bandwidth (Hz/pixel)
-                or apply fat saturation techniques.
-              </li>
-            </ul>
-          </div>
+            <article class="ref-item" data-cat="sequences">
+              <span class="card-tag tag-sequence">Pulse Sequences</span>
+              <h3>How does Spin Echo differ from Gradient Echo?</h3>
+              <p>
+                <strong>Spin Echo (SE)</strong> uses an initial 90&deg; RF
+                excitation pulse followed by a 180&deg; RF refocusing pulse.
+                The 180&deg; pulse inverts the dephasing spins, cancelling out
+                fixed static field inhomogeneities and chemical shifts to yield
+                true T2 contrast.
+              </p>
+              <p>
+                <strong>Gradient Echo (GRE)</strong> refocuses transverse
+                magnetization using a bipolar gradient reversal rather than an
+                RF pulse. It typically employs flip angles less than 90&deg;,
+                allowing much shorter TRs and faster scan times, but remains
+                subject to T2* susceptibility dephasing.
+              </p>
+              <div class="scan-viewport ref-figure ref-figure-wide">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 3</span>
+                  <span class="viewport-params">T1 / PD / T2 SPECTRUM</span>
+                </div>
+                <img
+                  src="img/contrast-t1-pd-t2.jpg"
+                  alt="Pulse Sequence Contrast Comparison"
+                />
+                <div class="image-caption">
+                  Spin echo contrast spectrum across differing TR and TE values.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Spin Echo:</strong> Clean true T2 contrast, higher RF
+                  energy deposition (higher SAR), longer scan times.
+                </li>
+                <li>
+                  <strong>Gradient Echo:</strong> Fast 2D/3D imaging, low SAR,
+                  sensitive to hemorrhage and iron deposits (T2*).
+                </li>
+              </ul>
+            </article>
 
-          <div class="ref-item">
-            <span class="card-tag">Artifacts &amp; Fixes</span>
-            <h3>How does Patient Motion cause Ghosting Artifacts?</h3>
-            <p>
-              Patient motion (gross head movement, eye blinking, arterial
-              pulsation, or respiration) causes phase errors between
-              phase-encoding steps. Because phase encoding occurs over several
-              seconds or minutes across TR intervals, movement gets Fourier
-              transformed into periodic ghost copies along the phase axis.
-            </p>
-            <img
-              src="img/artifact-motion.jpg"
-              alt="Motion Ghosting Artifact"
-              class="ref-thumb"
-            />
-            <div class="image-caption">
-              Figure 6: Motion ghosting repeating periodically along the
-              phase-encoding direction.
-            </div>
-            <ul class="keypoints-list">
-              <li>
-                <strong>Direction:</strong> Almost always manifests along the
-                Phase-Encoding axis.
-              </li>
-              <li>
-                <strong>Correction:</strong> Swap phase and frequency axes, use
-                respiratory/cardiac gating, or use radial k-space trajectories
-                (BLADE/PROPELLER).
-              </li>
-            </ul>
+            <article class="ref-item" data-cat="sequences">
+              <span class="card-tag tag-sequence">Pulse Sequences</span>
+              <h3>What is FLAIR and when is it used?</h3>
+              <p>
+                <strong>FLAIR (Fluid-Attenuated Inversion Recovery)</strong> is
+                an inversion recovery sequence designed to suppress the high
+                signal of cerebrospinal fluid (CSF) while maintaining heavy T2
+                weighting in brain tissue. By setting the Inversion Time (TI) to
+                match the zero-crossing null point of CSF (approx. 2000&ndash;2500
+                ms), fluid appears dark, making hyperintense periventricular
+                lesions stand out clearly.
+              </p>
+              <div class="scan-viewport ref-figure">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 4</span>
+                  <span class="viewport-params">TI 2500 &bull; TR 9000 ms</span>
+                </div>
+                <img src="img/quiz-flair.jpg" alt="FLAIR Brain MRI Scan" />
+                <div class="image-caption">
+                  FLAIR brain scan with fluid nulled dark, highlighting
+                  periventricular white matter lesions.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Key Parameter:</strong> Inversion Time (TI) ~
+                  2200&ndash;2500 ms at 1.5T / 3T.
+                </li>
+                <li>
+                  <strong>Appearance:</strong> Brain parenchyma displays T2
+                  contrast, but ventricles and sulcal CSF are completely dark.
+                </li>
+                <li>
+                  <strong>Clinical Value:</strong> Standard of care for
+                  diagnosing multiple sclerosis plaques, infarction, and
+                  subarachnoid hemorrhage.
+                </li>
+              </ul>
+            </article>
+
+            <article class="ref-item" data-cat="encoding">
+              <span class="card-tag tag-physics">Spatial Encoding</span>
+              <h3>
+                How do K-Space and Fourier Transform form an MRI image?
+              </h3>
+              <p>
+                During an acquisition, magnetic field gradients encode spatial
+                position into signal frequency and phase. Raw echoes are stored
+                in a 2D spatial-frequency matrix called <strong>k-space</strong>,
+                which is converted into a diagnostic anatomical image using an
+                inverse 2D Fast Fourier Transform (2D FFT).
+              </p>
+              <div class="scan-viewport ref-figure ref-figure-wide">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 5</span>
+                  <span class="viewport-params">3-PLANE GRADIENT ENCODING</span>
+                </div>
+                <img
+                  src="img/brain_axial.jpg"
+                  alt="Multi-planar Brain MRI Spatial Encoding"
+                />
+                <div class="image-caption">
+                  Orthogonal slice-select, phase-encoding, and
+                  frequency-encoding gradients map 3D brain anatomy.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Center of K-Space:</strong> Low spatial frequencies
+                  that control overall image brightness, SNR, and tissue
+                  contrast.
+                </li>
+                <li>
+                  <strong>Periphery of K-Space:</strong> High spatial
+                  frequencies that define sharp edges, fine tissue boundaries,
+                  and spatial resolution.
+                </li>
+                <li>
+                  <strong>Three Gradients:</strong> Slice selection (G<sub>z</sub>),
+                  Phase encoding (G<sub>y</sub>), and Frequency readout
+                  (G<sub>x</sub>).
+                </li>
+              </ul>
+            </article>
+
+            <article class="ref-item" data-cat="artifacts">
+              <span class="card-tag tag-troubleshoot"
+                >Artifacts &amp; Fixes</span
+              >
+              <h3>What is Chemical Shift Artifact?</h3>
+              <p>
+                Chemical shift artifact occurs because hydrogen protons in fat
+                molecules precess at a slightly lower resonant frequency than
+                protons in water molecules (approximately 3.5 parts-per-million
+                difference). When frequency encoding is used to map spatial
+                position, fat tissue is mapped a few pixels away from its true
+                physical location relative to water.
+              </p>
+              <div class="scan-viewport ref-figure ref-figure-wide">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 6</span>
+                  <span class="viewport-params">HIGH VS LOW BANDWIDTH</span>
+                </div>
+                <img
+                  src="img/artifact-chemical-shift.jpg"
+                  alt="Chemical Shift Artifact on MRI"
+                />
+                <div class="image-caption">
+                  Chemical shift artifact visible at tissue boundaries along the
+                  frequency readout axis.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Visual Manifestation:</strong> A dark boundary on one
+                  side of an organ and a bright boundary on the opposite side.
+                </li>
+                <li>
+                  <strong>Direction:</strong> Occurs strictly along the
+                  Frequency-Encoding axis (never along phase encoding).
+                </li>
+                <li>
+                  <strong>Remedy:</strong> Increase receiver bandwidth
+                  (Hz/pixel) or apply fat saturation techniques.
+                </li>
+              </ul>
+            </article>
+
+            <article class="ref-item" data-cat="artifacts">
+              <span class="card-tag tag-troubleshoot"
+                >Artifacts &amp; Fixes</span
+              >
+              <h3>How does Patient Motion cause Ghosting Artifacts?</h3>
+              <p>
+                Patient motion (gross head movement, eye blinking, arterial
+                pulsation, or respiration) causes phase errors between
+                phase-encoding steps. Because phase encoding occurs over several
+                seconds or minutes across TR intervals, movement gets Fourier
+                transformed into periodic ghost copies along the phase axis.
+              </p>
+              <div class="scan-viewport ref-figure">
+                <div class="viewport-bar">
+                  <span class="viewport-label">FIGURE 7</span>
+                  <span class="viewport-params">PHASE-AXIS GHOSTING</span>
+                </div>
+                <img
+                  src="img/artifact-motion.jpg"
+                  alt="Motion Ghosting Artifact"
+                />
+                <div class="image-caption">
+                  Motion ghosting repeating periodically along the
+                  phase-encoding direction.
+                </div>
+              </div>
+              <ul class="keypoints-list">
+                <li>
+                  <strong>Direction:</strong> Almost always manifests along the
+                  Phase-Encoding axis.
+                </li>
+                <li>
+                  <strong>Correction:</strong> Swap phase and frequency axes,
+                  use respiratory/cardiac gating, or apply radial k-space
+                  trajectories (BLADE/PROPELLER).
+                </li>
+              </ul>
+            </article>
+
+            <article class="ref-item" data-cat="safety">
+              <span class="card-tag tag-clinical">MR Safety &amp; SAR</span>
+              <h3>
+                What is SAR (Specific Absorption Rate) and the 4 MRI Safety
+                Zones?
+              </h3>
+              <p>
+                <strong>Specific Absorption Rate (SAR)</strong> measures the
+                radiofrequency (RF) energy absorbed per kilogram of tissue
+                (W/kg), which can cause thermal heating. Meanwhile, the static
+                magnetic field (B<sub>0</sub>) is always active and creates a
+                continuous projectile hazard managed through four controlled
+                access zones:
+              </p>
+
+              <div class="safety-zones-grid">
+                <div class="zone-card">
+                  <span class="zone-badge zone-1">ZONE I</span>
+                  <h4>General Public Area</h4>
+                  <p>
+                    Unrestricted corridors and reception outside the MRI suite.
+                  </p>
+                </div>
+                <div class="zone-card">
+                  <span class="zone-badge zone-2">ZONE II</span>
+                  <h4>Screening &amp; Prep</h4>
+                  <p>
+                    Interface between public areas and controlled MRI rooms;
+                    patient screening occurs here.
+                  </p>
+                </div>
+                <div class="zone-card">
+                  <span class="zone-badge zone-3">ZONE III</span>
+                  <h4>Control Room (Restricted)</h4>
+                  <p>
+                    Access limited to screened personnel; physical badge/lock
+                    boundary before magnet room.
+                  </p>
+                </div>
+                <div class="zone-card">
+                  <span class="zone-badge zone-4">ZONE IV</span>
+                  <h4>Scanner Magnet Room</h4>
+                  <p>
+                    Contains the active B<sub>0</sub> field; strict
+                    ferromagnetic projectile and MR Conditional implant control.
+                  </p>
+                </div>
+              </div>
+
+              <ul class="keypoints-list">
+                <li>
+                  <strong>SAR Reduction:</strong> Use lower flip angles, fewer
+                  slices per TR, longer TR, or Gradient Echo instead of Fast
+                  Spin Echo.
+                </li>
+                <li>
+                  <strong>Thermal Burns:</strong> Prevent skin-to-skin loops and
+                  avoid routing ECG/coil cables directly against bare skin.
+                </li>
+                <li>
+                  <strong>Quench Awareness:</strong> Emergency cryogen release
+                  vents helium gas outside; if venting fails, evacuate Zone IV
+                  immediately due to oxygen displacement.
+                </li>
+              </ul>
+            </article>
           </div>
-        </main>
+        </div>
       </div>
-    </div>
+    </main>
 
     <footer>
-      <p>&copy; 2026 Fable-5 Project. Basic HTML &amp; CSS Learning Edition.</p>
-      <p>
-        <a href="index.html">Home</a> | <a href="courses.html">Courses</a> |
-        <a href="quiz.html">Quiz</a> |
-        <a href="reference.html">Reference</a>
-      </p>
+      <div class="footer-inner">
+        <p>&copy; 2026 Fable-5 Project &bull; Pure HTML &amp; CSS Learning Edition</p>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="courses.html">Courses</a>
+          <a href="quiz.html">Quiz</a>
+          <a href="reference.html">Reference</a>
+        </div>
+      </div>
     </footer>
   </body>
 </html>

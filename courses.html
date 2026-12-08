@@ -1,283 +1,425 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fable-5 — Courses</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fable-5 — Guided MRI Courses</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
     <header>
-        <div class="header-container">
-            <a href="index.html" class="logo">
-                <img src="img/logo.svg" alt="Fable-5 Logo" class="header-logo">
-                <span>Fable</span>-5
-            </a>
-            <nav>
-                <a href="index.html">Home</a>
-                <a href="courses.html" class="active">Courses</a>
-                <a href="course.html">Course</a>
-                <a href="quiz.html">Quiz</a>
-                <a href="reference.html">Reference</a>
-            </nav>
-        </div>
+      <div class="header-container">
+        <a href="index.html" class="logo">
+          <img src="img/logo.svg" alt="Fable-5 Logo" class="header-logo" />
+          <span>Fable</span>-5
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="courses.html" class="active">Courses</a>
+          <a href="quiz.html">Quiz</a>
+          <a href="reference.html">Reference</a>
+        </nav>
+      </div>
     </header>
 
-    <div class="container">
-
+    <main class="container">
+      <section class="hero">
+        <span class="hero-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Structured MRI Curriculum
+        </span>
         <h1>Guided MRI Courses</h1>
-        <p>
-            A structured path from fundamental nuclear spin physics to clinical scanning. Designed for students,
-            radiography technicians, and imaging professionals.
+        <p class="lead">
+          A structured learning path from fundamental nuclear spin physics to
+          clinical scanning. Designed for students, radiography technicians, and
+          imaging professionals.
         </p>
 
-        <div class="hero">
-            <h2>Course Curriculum Overview</h2>
-            <p>
-                Follow these 4 self-paced modules to master pulse sequences, k-space filling, image contrast weighting,
-                and scanner safety standards.
+        <div class="btn-group">
+          <a href="course.html" class="btn btn-primary"
+            >Open Featured Lesson &rarr;</a
+          >
+          <a href="quiz.html" class="btn btn-secondary">Practice Quiz</a>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-number">4</div>
+            <div class="stat-label">Core Modules</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">10</div>
+            <div class="stat-label">Illustrated Lessons</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">100%</div>
+            <div class="stat-label">Pure HTML &amp; CSS</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-box">
+        <span class="card-tag tag-sequence">Featured Illustrated Lesson</span>
+        <h2>Lesson 1.2: Dark or Bright? T1 vs T2 Contrast</h2>
+        <p>
+          The fundamental visual rule that allows you to instantly differentiate
+          T1-weighted from T2-weighted scans in clinical practice:
+        </p>
+
+        <div class="lesson-compare-grid">
+          <div class="lesson-compare-col">
+            <div class="scan-viewport">
+              <div class="viewport-bar">
+                <span class="viewport-label">T1-WEIGHTED</span>
+                <span class="viewport-params">SE &bull; 3.0T</span>
+              </div>
+              <img
+                src="img/lesson-t1.jpg"
+                alt="T1 Weighted Brain MRI Scan"
+                class="lesson-img"
+              />
+            </div>
+            <h3>T1-Weighted Scan</h3>
+            <div class="compare-rows">
+              <div class="compare-row">
+                <span>Ventricles (CSF Fluid)</span>
+                <span class="signal-dark">DARK</span>
+              </div>
+              <div class="compare-row">
+                <span>Fat / White Matter</span>
+                <span class="signal-bright">BRIGHT</span>
+              </div>
+            </div>
+            <p class="compare-timing">
+              Short TR (&lt; 600 ms) &bull; Short TE (&lt; 20 ms)
             </p>
-            <div>
-                <a href="course.html" class="btn btn-primary">Open Direct Course Page →</a>
-            </div>
-            <div class="stats-row">
-                <div class="stat-box">
-                    <div class="stat-number">4</div>
-                    <div class="stat-label">Core Modules</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-number">14</div>
-                    <div class="stat-label">Illustrated Lessons</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-number">100%</div>
-                    <div class="stat-label">Free &amp; Open Access</div>
-                </div>
-            </div>
-        </div>
+          </div>
 
-        <div class="quiz-box">
-            <span class="card-tag">Interactive Illustrated Lesson</span>
-            <h2>Lesson 1.2: Dark or Bright? T1 vs T2 Contrast</h2>
-            <p>
-                The fundamental visual rule that allows you to instantly differentiate T1 from T2-weighted scans in
-                clinical practice:
+          <div class="lesson-compare-col">
+            <div class="scan-viewport">
+              <div class="viewport-bar">
+                <span class="viewport-label">T2-WEIGHTED</span>
+                <span class="viewport-params">SE &bull; 3.0T</span>
+              </div>
+              <img
+                src="img/lesson-t2.jpg"
+                alt="T2 Weighted Brain MRI Scan"
+                class="lesson-img"
+              />
+            </div>
+            <h3>T2-Weighted Scan</h3>
+            <div class="compare-rows">
+              <div class="compare-row">
+                <span>Ventricles (CSF Fluid)</span>
+                <span class="signal-bright">BRIGHT</span>
+              </div>
+              <div class="compare-row">
+                <span>Fat / White Matter</span>
+                <span class="signal-mid">DARK / INTERMEDIATE</span>
+              </div>
+            </div>
+            <p class="compare-timing">
+              Long TR (&gt; 2000 ms) &bull; Long TE (&gt; 80 ms)
             </p>
-
-            <div class="lesson-compare-grid">
-                <div class="lesson-compare-col">
-                    <img src="img/lesson-t1.jpg" alt="T1 Weighted Brain MRI Scan" class="lesson-img">
-                    <h3 style="color: #38bdf8;">T1-Weighted Scan</h3>
-                    <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 5px;"><strong>Ventricles (CSF
-                            Fluid):</strong> <span style="color: #f87171; font-weight: bold;">DARK</span></p>
-                    <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 5px;"><strong>Fat / White Matter:</strong>
-                        <span style="color: #4ade80; font-weight: bold;">BRIGHT</span></p>
-                    <p style="font-size: 12px; color: #94a3b8; margin: 0;">Short TR (&lt; 600ms) &bull; Short TE (&lt;
-                        20ms)</p>
-                </div>
-
-                <div class="lesson-compare-col">
-                    <img src="img/lesson-t2.jpg" alt="T2 Weighted Brain MRI Scan" class="lesson-img">
-                    <h3 style="color: #38bdf8;">T2-Weighted Scan</h3>
-                    <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 5px;"><strong>Ventricles (CSF
-                            Fluid):</strong> <span style="color: #4ade80; font-weight: bold;">BRIGHT</span></p>
-                    <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 5px;"><strong>Fat / White Matter:</strong>
-                        <span style="color: #94a3b8; font-weight: bold;">DARK / INTERMEDIATE</span></p>
-                    <p style="font-size: 12px; color: #94a3b8; margin: 0;">Long TR (&gt; 2000ms) &bull; Long TE (&gt;
-                        80ms)</p>
-                </div>
-            </div>
-
-            <div
-                style="background-color: #0f172a; border-left: 4px solid #38bdf8; padding: 15px; border-radius: 4px; margin-top: 15px;">
-                <strong>Clinical Takeaway Rule:</strong> Look at fluid in the ventricles. On T1, fluid is dark. On T2,
-                fluid is bright. Because most pathological conditions (edema, inflammation, tumors) increase free water
-                content, they appear bright on T2 images.
-            </div>
-
-            <div style="margin-top: 15px;">
-                <a href="course.html" class="btn btn-primary">View Full Course Details →</a>
-                <a href="quiz.html" class="btn btn-secondary">Take Weighting Quiz →</a>
-            </div>
+          </div>
         </div>
 
-        <h2>Full Course Syllabus</h2>
-
-        <div class="module-header">Module 1: Foundations of MRI Physics</div>
-
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/lesson-what-is-mri.jpg" alt="MRI Lesson Preview"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 1.1: What is an MRI Image?</h4>
-                    <p>Pixels, signal brightness, and how tissue water protons respond to static magnetic fields.</p>
-                </div>
-            </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Beginner</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
-            </div>
+        <div class="callout-box">
+          <strong>Clinical Takeaway Rule:</strong> Look at fluid in the
+          ventricles. On T1, fluid is dark. On T2, fluid is bright. Because most
+          pathological conditions (edema, inflammation, tumors) increase free
+          water content, they appear bright on T2 images.
         </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/lesson-t1.jpg" alt="T1 Lesson Preview"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 1.2: Dark or Bright? T1 vs T2 Contrast</h4>
-                    <p>The golden rule for differentiating T1, T2, and Proton Density weighting.</p>
-                </div>
-            </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Beginner</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
-            </div>
+        <div class="btn-group">
+          <a href="course.html" class="btn btn-primary"
+            >View Full Lesson Details &rarr;</a
+          >
+          <a href="quiz.html" class="btn btn-secondary"
+            >Take Weighting Quiz &rarr;</a
+          >
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-header">
+          <h2>Full Course Syllabus</h2>
+          <p>
+            Work sequentially through all four modules to build an intuitive
+            understanding of MRI signal generation and clinical artifacts.
+          </p>
         </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/brain_axial.jpg" alt="Net Magnetization Preview"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 1.3: Net Magnetization &amp; Larmor Frequency</h4>
-                    <p>Precession, gyromagnetic ratio, and resonance at 1.5 Tesla vs 3.0 Tesla.</p>
-                </div>
-            </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Beginner</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
-            </div>
+        <div class="module-header">
+          <span class="module-num">01</span>
+          <span>Module 1: Foundations of MRI Physics</span>
         </div>
 
-        <div class="module-header">Module 2: Pulse Sequences &amp; Timing</div>
+        <div class="lesson-list">
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/lesson-what-is-mri.jpg"
+                alt="MRI Lesson Preview"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 1.1: What is an MRI Image?</h4>
+                <p>
+                  Pixels, signal brightness, and how tissue water protons respond
+                  to static magnetic fields.
+                </p>
+              </div>
+            </div>
+            <div class="lesson-actions">
+              <span class="card-tag tag-beginner">Beginner</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
+            </div>
+          </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/contrast-t1-pd-t2.jpg" alt="Spin Echo Sequence"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 2.1: Spin Echo (SE) Sequence</h4>
-                    <p>The classic 90° excitation followed by a 180° refocusing pulse to eliminate dephasing.</p>
-                </div>
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/lesson-t1.jpg"
+                alt="T1 Lesson Preview"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 1.2: Dark or Bright? T1 vs T2 Contrast</h4>
+                <p>
+                  The golden rule for differentiating T1, T2, and Proton Density
+                  weighting.
+                </p>
+              </div>
             </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Core Sequence</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
+            <div class="lesson-actions">
+              <span class="card-tag tag-beginner">Beginner</span>
+              <a href="course.html" class="btn btn-primary btn-sm"
+                >Open Lesson &rarr;</a
+              >
             </div>
+          </div>
+
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/brain_axial.jpg"
+                alt="Net Magnetization Preview"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 1.3: Net Magnetization &amp; Larmor Frequency</h4>
+                <p>
+                  Precession, gyromagnetic ratio, and resonance at 1.5 Tesla vs
+                  3.0 Tesla.
+                </p>
+              </div>
+            </div>
+            <div class="lesson-actions">
+              <span class="card-tag tag-beginner">Beginner</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
+            </div>
+          </div>
         </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/quiz-t2.jpg" alt="Gradient Echo Preview"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 2.2: Gradient Recalled Echo (GRE)</h4>
-                    <p>Low flip angles, gradient reversal refocusing, and fast scanning mechanisms.</p>
-                </div>
-            </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Core Sequence</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
-            </div>
+        <div class="module-header">
+          <span class="module-num">02</span>
+          <span>Module 2: Pulse Sequences &amp; Timing</span>
         </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/quiz-flair.jpg" alt="FLAIR & STIR Preview"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 2.3: Inversion Recovery (FLAIR &amp; STIR)</h4>
-                    <p>Using 180° preparatory pulses and Inversion Time (TI) to suppress fluid or fat.</p>
-                </div>
+        <div class="lesson-list">
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/contrast-t1-pd-t2.jpg"
+                alt="Spin Echo Sequence"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 2.1: Spin Echo (SE) Sequence</h4>
+                <p>
+                  The classic 90&deg; excitation followed by a 180&deg;
+                  refocusing pulse to eliminate dephasing.
+                </p>
+              </div>
             </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Clinical</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
+            <div class="lesson-actions">
+              <span class="card-tag tag-sequence">Core Sequence</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
             </div>
+          </div>
+
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/quiz-t2.jpg"
+                alt="Gradient Echo Preview"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 2.2: Gradient Recalled Echo (GRE)</h4>
+                <p>
+                  Low flip angles, gradient reversal refocusing, and fast
+                  scanning mechanisms.
+                </p>
+              </div>
+            </div>
+            <div class="lesson-actions">
+              <span class="card-tag tag-sequence">Core Sequence</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
+            </div>
+          </div>
+
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/quiz-flair.jpg"
+                alt="FLAIR and STIR Preview"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 2.3: Inversion Recovery (FLAIR &amp; STIR)</h4>
+                <p>
+                  Using 180&deg; preparatory pulses and Inversion Time (TI) to
+                  suppress fluid or fat.
+                </p>
+              </div>
+            </div>
+            <div class="lesson-actions">
+              <span class="card-tag tag-clinical">Clinical</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
+            </div>
+          </div>
         </div>
 
-        <div class="module-header">Module 3: Contrast Agents &amp; Spatial Encoding</div>
-
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/gd-enhancement.jpg" alt="Gadolinium Enhancement Scan"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 3.1: Gadolinium Contrast (T1 Shortening)</h4>
-                    <p>How paramagnetic contrast agents enhance vascular structures and breakdown of the blood-brain
-                        barrier.</p>
-                </div>
-            </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Clinical</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
-            </div>
+        <div class="module-header">
+          <span class="module-num">03</span>
+          <span>Module 3: Contrast Agents &amp; Spatial Encoding</span>
         </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/quiz-dwi.jpg" alt="K-Space Preview"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 3.2: Understanding K-Space &amp; Fourier Transform</h4>
-                    <p>Spatial frequency raw data: center represents contrast, periphery represents edge detail.</p>
-                </div>
+        <div class="lesson-list">
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/gd-enhancement.jpg"
+                alt="Gadolinium Enhancement Scan"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 3.1: Gadolinium Contrast (T1 Shortening)</h4>
+                <p>
+                  How paramagnetic contrast agents enhance vascular structures
+                  and breakdown of the blood-brain barrier.
+                </p>
+              </div>
             </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Physics</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
+            <div class="lesson-actions">
+              <span class="card-tag tag-clinical">Clinical</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
             </div>
+          </div>
+
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/quiz-dwi.jpg"
+                alt="K-Space Preview"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 3.2: Understanding K-Space &amp; Fourier Transform</h4>
+                <p>
+                  Spatial frequency raw data: center represents contrast,
+                  periphery represents edge detail.
+                </p>
+              </div>
+            </div>
+            <div class="lesson-actions">
+              <span class="card-tag tag-physics">Physics</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
+            </div>
+          </div>
         </div>
 
-        <div class="module-header">Module 4: Safety &amp; Image Artifacts</div>
-
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/artifact-motion.jpg" alt="Motion Artifact Scan"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 4.1: Patient Motion &amp; Physiological Ghosting</h4>
-                    <p>Recognizing motion artifacts and using BLADE/PROPELLER or gating to fix them.</p>
-                </div>
-            </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Troubleshooting</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
-            </div>
+        <div class="module-header">
+          <span class="module-num">04</span>
+          <span>Module 4: Safety &amp; Image Artifacts</span>
         </div>
 
-        <div class="lesson-row">
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <img src="img/artifact-chemical-shift.jpg" alt="Chemical Shift Scan"
-                    style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #475569;">
-                <div class="lesson-info">
-                    <h4>Lesson 4.2: Chemical Shift &amp; Susceptibility</h4>
-                    <p>Fat-water boundary phase differences, frequency displacement, and bandwidth compensation.</p>
-                </div>
+        <div class="lesson-list">
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/artifact-motion.jpg"
+                alt="Motion Artifact Scan"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 4.1: Patient Motion &amp; Physiological Ghosting</h4>
+                <p>
+                  Recognizing motion artifacts and using BLADE/PROPELLER or
+                  gating to fix them.
+                </p>
+              </div>
             </div>
-            <div>
-                <span class="card-tag" style="margin-bottom: 0; margin-right: 8px;">Troubleshooting</span>
-                <a href="course.html" class="btn btn-secondary" style="margin: 0; padding: 6px 12px; font-size: 12px;">Open Course →</a>
+            <div class="lesson-actions">
+              <span class="card-tag tag-troubleshoot">Troubleshooting</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
             </div>
-        </div>
+          </div>
 
-    </div>
+          <div class="lesson-row">
+            <div class="lesson-main">
+              <img
+                src="img/artifact-chemical-shift.jpg"
+                alt="Chemical Shift Scan"
+                class="lesson-thumb"
+              />
+              <div class="lesson-info">
+                <h4>Lesson 4.2: Chemical Shift &amp; Susceptibility</h4>
+                <p>
+                  Fat-water boundary phase differences, frequency displacement,
+                  and bandwidth compensation.
+                </p>
+              </div>
+            </div>
+            <div class="lesson-actions">
+              <span class="card-tag tag-troubleshoot">Troubleshooting</span>
+              <a href="course.html" class="btn btn-secondary btn-sm"
+                >Open Lesson &rarr;</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
 
     <footer>
-        <p>&copy; 2026 Fable-5 Project. Basic HTML &amp; CSS Learning Edition.</p>
-        <p>
-            <a href="index.html">Home</a> |
-            <a href="courses.html">Courses</a> |
-            <a href="course.html">Course</a> |
-            <a href="quiz.html">Quiz</a> |
-            <a href="reference.html">Reference</a>
-        </p>
+      <div class="footer-inner">
+        <p>&copy; 2026 Fable-5 Project &bull; Pure HTML &amp; CSS Learning Edition</p>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="courses.html">Courses</a>
+          <a href="quiz.html">Quiz</a>
+          <a href="reference.html">Reference</a>
+        </div>
+      </div>
     </footer>
-
-</body>
-
+  </body>
 </html>
