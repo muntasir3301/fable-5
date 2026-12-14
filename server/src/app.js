@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
 import apiRoutes from './routes/index.js';
+import { swaggerSpec } from './config/swagger.js';
 
 const app = express();
 
@@ -11,6 +13,7 @@ app.get('/', (req, res) => {
   res.json({ message: 'Fable-5 API is running' });
 });
 
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api', apiRoutes);
 
 app.use((req, res) => {
