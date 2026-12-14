@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fable-5 — Interactive Quiz</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="header-container">
+        <a href="index.html" class="logo">
+          <img src="img/logo.svg" alt="Fable-5 Logo" class="header-logo" />
+          <span>Fable</span>-5
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="courses.html">Courses</a>
+          <a href="quiz.html" class="active">Quiz</a>
+          <a href="reference.html">Reference</a>
+          <a href="login.html">Login</a>
+          <a href="register.html">Register</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="quiz.html">Quiz</a>
+        <span aria-hidden="true">/</span>
+        <span id="crumbTopic">All Topics</span>
+      </nav>
+
+      <section class="quiz-progress-card">
+        <div class="quiz-progress-top">
+          <div class="quiz-stats-inline">
+            <span id="progressText">Answered 0 / 0</span>
+            <span id="scorePill" class="quiz-score-pill">Score: 0 / 0</span>
+          </div>
+          <div id="stepper" class="quiz-stepper" aria-label="Question navigator"></div>
+        </div>
+        <div class="quiz-progress-track">
+          <div id="progressFill" class="quiz-progress-fill"></div>
+        </div>
+      </section>
+
+      <section id="quizView" class="quiz-box">
+        <div class="quiz-play-grid">
+          <div>
+            <div class="scan-viewport">
+              <div class="viewport-bar">
+                <span id="scanLabel" class="viewport-label">AXIAL BRAIN</span>
+                <span id="scanParams" class="viewport-params"></span>
+              </div>
+              <img id="scanImg" src="img/quiz-t1.jpg" alt="MRI Scan" class="quiz-scan-img" />
+            </div>
+
+            <details id="hintBox" class="quiz-hint">
+              <summary>Clinical Observation Hint</summary>
+              <p id="hintText"></p>
+            </details>
+          </div>
+
+          <div>
+            <span id="questionMeta" class="card-tag tag-sequence"></span>
+            <h1 id="questionTitle" class="question-title"></h1>
+
+            <ul id="optionsList" class="options-list"></ul>
+
+            <div id="explainBox" class="explanation-box is-hidden">
+              <strong id="explainTitle"></strong>
+              <p id="explainBody"></p>
+            </div>
+
+            <div class="quiz-nav">
+              <button id="prevBtn" type="button" class="btn btn-secondary">&larr; Previous</button>
+              <button id="nextBtn" type="button" class="btn btn-primary">Next Question &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultView" class="quiz-box is-hidden">
+        <div class="quiz-result-head">
+          <div>
+            <span class="card-tag tag-beginner">Quiz Complete</span>
+            <h2 id="resultTitle"></h2>
+            <p id="resultSub" class="lead"></p>
+          </div>
+          <div class="quiz-result-score">
+            <div id="resultPercent" class="quiz-result-percent">0%</div>
+            <div class="stat-label">Accuracy</div>
+          </div>
+        </div>
+
+        <div id="resultGrid" class="quiz-result-grid"></div>
+
+        <div class="btn-group">
+          <button id="retryBtn" type="button" class="btn btn-primary">Try Again</button>
+          <button id="backBtn" type="button" class="btn btn-secondary">&larr; Back to Questions</button>
+          <a href="quiz.html" class="btn btn-secondary">All Quiz Categories</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <p>&copy; 2026 Fable-5 Project &bull; Pure HTML &amp; CSS Learning Edition</p>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="courses.html">Courses</a>
+          <a href="quiz.html">Quiz</a>
+          <a href="reference.html">Reference</a>
+          <a href="login.html">Login</a>
+          <a href="register.html">Register</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      const TOPICS = {
+        all: 'All Topics (Mixed)',
+        weighting: 'Sequences & Weighting',
+        ir: 'Inversion Recovery & Contrast',
+        diffusion: 'Stroke & Diffusion',
+        artifacts: 'Artifacts & Quality',
+      };
+
+      const QUESTIONS = [
+        {
+          id: 'q1',
+          topic: 'weighting',
+          tagClass: 'tag-sequence',
+          label: 'AXIAL BRAIN',
+          params: 'SPIN ECHO • TR 500 ms • TE 12 ms',
+          img: 'img/quiz-t1.jpg',
+          hint: 'Ventricular CSF is dark, and cerebral white matter is brighter than gray matter.',
+          prompt: 'What is the contrast weighting of this brain scan?',
+          options: [
+            'T1-weighted Spin Echo',
+            'T2-weighted Spin Echo',
+            'Proton Density (PD) weighted',
+            'Diffusion Weighted Imaging (DWI)',
+          ],
+          correct: 0,
+          explanation:
+            'Short TR (500 ms) emphasizes T1 recovery differences (bright white matter), while short TE (12 ms) minimizes T2 decay so fluid (CSF) stays dark.',
+        },
+        {
+          id: 'q2',
+          topic: 'weighting',
+          tagClass: 'tag-sequence',
+          label: 'AXIAL BRAIN',
+          params: 'FAST SPIN ECHO • TR 4200 ms • TE 105 ms',
+          img: 'img/quiz-t2.jpg',
+          hint: 'Fluid in the ventricles and cortical sulci appears intensely bright.',
+          prompt: 'With a long TR (4200 ms) and long TE (105 ms), which contrast weighting is produced?',
+          options: [
+            'T1-weighted Spin Echo',
+            'T2-weighted Fast Spin Echo',
+            'FLAIR Inversion Recovery',
+            'Time-of-Flight (TOF) Angiography',
+          ],
+          correct: 1,
+          explanation:
+            'Long TR allows full longitudinal recovery (minimizing T1 contrast), while long TE maximizes T2 decay differences so water-rich CSF appears bright.',
+        },
+        {
+          id: 'q3',
+          topic: 'ir',
+          tagClass: 'tag-clinical',
+          label: 'AXIAL BRAIN',
+          params: 'TI 2500 ms • TR 9000 ms • TE 100 ms',
+          img: 'img/quiz-flair.jpg',
+          hint: 'Ventricular CSF is suppressed dark while periventricular white matter lesions appear bright.',
+          prompt: 'An inversion time (TI) of 2500 ms is paired with long TR and TE to null CSF signal. What sequence is this?',
+          options: [
+            'T1-weighted Spin Echo',
+            'FLAIR (Fluid-Attenuated Inversion Recovery)',
+            'STIR (Short Tau Inversion Recovery)',
+            'Gradient Recalled Echo (GRE)',
+          ],
+          correct: 1,
+          explanation:
+            'FLAIR uses a 180° inversion pulse with TI ≈ 2500 ms to null free fluid (CSF) while keeping long TR/TE sensitivity for bright lesions.',
+        },
+        {
+          id: 'q4',
+          topic: 'ir',
+          tagClass: 'tag-clinical',
+          label: 'CONTRAST ENHANCEMENT',
+          params: 'T1W POST-GADOLINIUM',
+          img: 'img/gd-enhancement.jpg',
+          hint: 'Compare pre- and post-contrast T1 images where the lesion shows marked signal increase.',
+          prompt: 'Why does intravenous Gadolinium appear bright on a T1-weighted MRI scan?',
+          options: [
+            'It lengthens T2 relaxation of surrounding CSF',
+            'It shortens T1 relaxation time of nearby water protons',
+            'It nulls adipose tissue using an inversion pulse',
+            'It increases chemical shift along frequency encoding',
+          ],
+          correct: 1,
+          explanation:
+            'Paramagnetic Gadolinium shortens the T1 relaxation time of adjacent water protons, producing bright hyperintense enhancement where the blood-brain barrier is disrupted.',
+        },
+        {
+          id: 'q5',
+          topic: 'diffusion',
+          tagClass: 'tag-physics',
+          label: 'ACUTE ISCHEMIA',
+          params: 'b = 1000 s/mm² • EPI',
+          img: 'img/quiz-dwi.jpg',
+          hint: 'Normal parenchyma is suppressed while a focal region shows bright restricted diffusion.',
+          prompt: 'This ultrafast sequence uses strong bipolar gradients to detect cytotoxic edema within minutes of stroke onset. What technique is shown?',
+          options: [
+            'Diffusion Weighted Imaging (DWI)',
+            'Proton Density Fast Spin Echo',
+            'Susceptibility Weighted Imaging (SWI)',
+            'Time-of-Flight (TOF) Angiography',
+          ],
+          correct: 0,
+          explanation:
+            'DWI sensitizes the MRI signal to Brownian motion of water molecules. Cytotoxic cell swelling restricts diffusion, producing a bright signal.',
+        },
+        {
+          id: 'q6',
+          topic: 'diffusion',
+          tagClass: 'tag-physics',
+          label: 'PROTOCOL PLANNER',
+          params: '3-PLANE SCOUT • AXIAL BRAIN',
+          img: 'img/brain_axial.jpg',
+          hint: 'Axial brain slices are commonly angled parallel to an anatomical midline landmark.',
+          prompt: 'During routine axial brain MRI planning, slices are typically aligned parallel to which line?',
+          options: [
+            'Anterior Commissure – Posterior Commissure (AC–PC) line',
+            'Coronal temporal bone axis',
+            'Cervical spinal canal midline',
+            'Phase-encoding wrap-around axis',
+          ],
+          correct: 0,
+          explanation:
+            'Aligning axial brain slices parallel to the AC–PC (bicommissural) line ensures reproducible anatomical orientation across follow-up exams.',
+        },
+        {
+          id: 'q7',
+          topic: 'artifacts',
+          tagClass: 'tag-troubleshoot',
+          label: 'ARTIFACT CHECK',
+          params: 'PHASE-ENCODING AXIS',
+          img: 'img/artifact-motion.jpg',
+          hint: 'Repetitive ghost copies of the skull margin propagate across the image.',
+          prompt: 'Notice the repeating ghost copies propagating across the phase-encoding direction. What artifact is occurring?',
+          options: [
+            'Chemical Shift Artifact from water-fat frequency offset',
+            'Motion / Ghosting Artifact from movement or pulsation',
+            'Aliasing (Wrap-around) from too small a field of view',
+            'Gibbs Truncation Ringing from low matrix resolution',
+          ],
+          correct: 1,
+          explanation:
+            'Patient motion or vascular pulsation introduces phase errors between successive phase-encoding steps, projecting ghost artifacts along the phase-encoding axis.',
+        },
+        {
+          id: 'q8',
+          topic: 'artifacts',
+          tagClass: 'tag-troubleshoot',
+          label: 'ARTIFACT CHECK',
+          params: 'FREQUENCY-ENCODING AXIS',
+          img: 'img/artifact-chemical-shift.jpg',
+          hint: 'Dark and bright bands appear at the boundary between lipid and water-rich tissue.',
+          prompt: 'Spatial misregistration at water-fat interfaces along the frequency-encoding axis is caused by which artifact?',
+          options: [
+            'Aliasing (Wrap-around) Artifact',
+            'Chemical Shift Artifact',
+            'Susceptibility Metal Bloom',
+            'RF Zipper Artifact',
+          ],
+          correct: 1,
+          explanation:
+            'Fat protons precess ~3.5 ppm slower than water protons (~220 Hz at 1.5T), shifting fat pixels along the frequency-encoding direction.',
+        },
+      ];
+
+      const paramTopic = new URLSearchParams(window.location.search).get('topic') || 'all';
+      const activeTopic = TOPICS[paramTopic] ? paramTopic : 'all';
+      const list = activeTopic === 'all' ? QUESTIONS : QUESTIONS.filter((q) => q.topic === activeTopic);
+
+      let index = 0;
+      let showResult = false;
+      const picked = {};
+
+      const el = {
+        crumbTopic: document.getElementById('crumbTopic'),
+        progressText: document.getElementById('progressText'),
+        scorePill: document.getElementById('scorePill'),
+        stepper: document.getElementById('stepper'),
+        progressFill: document.getElementById('progressFill'),
+        quizView: document.getElementById('quizView'),
+        resultView: document.getElementById('resultView'),
+        scanLabel: document.getElementById('scanLabel'),
+        scanParams: document.getElementById('scanParams'),
+        scanImg: document.getElementById('scanImg'),
+        hintBox: document.getElementById('hintBox'),
+        hintText: document.getElementById('hintText'),
+        questionMeta: document.getElementById('questionMeta'),
+        questionTitle: document.getElementById('questionTitle'),
+        optionsList: document.getElementById('optionsList'),
+        explainBox: document.getElementById('explainBox'),
+        explainTitle: document.getElementById('explainTitle'),
+        explainBody: document.getElementById('explainBody'),
+        prevBtn: document.getElementById('prevBtn'),
+        nextBtn: document.getElementById('nextBtn'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultSub: document.getElementById('resultSub'),
+        resultPercent: document.getElementById('resultPercent'),
+        resultGrid: document.getElementById('resultGrid'),
+        retryBtn: document.getElementById('retryBtn'),
+        backBtn: document.getElementById('backBtn'),
+      };
+
+      const letters = ['A', 'B', 'C', 'D'];
+      el.crumbTopic.textContent = TOPICS[activeTopic];
+
+      function getStats() {
+        let answered = 0;
+        let correct = 0;
+        for (const q of list) {
+          if (picked[q.id] !== undefined) {
+            answered++;
+            if (picked[q.id] === q.correct) correct++;
+          }
+        }
+        return { answered, correct, total: list.length };
+      }
+
+      function renderProgress() {
+        const { answered, correct, total } = getStats();
+        el.progressText.textContent = `Answered ${answered} / ${total}`;
+        el.scorePill.textContent = `Score: ${correct} / ${answered}`;
+        el.progressFill.style.width = `${total ? Math.round((answered / total) * 100) : 0}%`;
+
+        el.stepper.innerHTML = '';
+        list.forEach((q, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `Q${i + 1}`;
+          btn.className = 'step-pill';
+          if (!showResult && i === index) btn.classList.add('is-active');
+          if (picked[q.id] !== undefined) {
+            btn.classList.add(picked[q.id] === q.correct ? 'is-correct' : 'is-wrong');
+          }
+          btn.addEventListener('click', () => {
+            showResult = false;
+            index = i;
+            render();
+          });
+          el.stepper.appendChild(btn);
+        });
+      }
+
+      function renderQuestion() {
+        const q = list[index];
+        const choice = picked[q.id];
+        const hasChoice = choice !== undefined;
+
+        el.scanLabel.textContent = q.label;
+        el.scanParams.textContent = q.params;
+        el.scanImg.src = q.img;
+        el.scanImg.alt = `${q.label} MRI Scan`;
+        el.hintBox.open = false;
+        el.hintText.textContent = q.hint;
+
+        el.questionMeta.className = `card-tag ${q.tagClass}`;
+        el.questionMeta.textContent = `Question ${index + 1} of ${list.length} • ${TOPICS[q.topic]}`;
+        el.questionTitle.textContent = q.prompt;
+
+        el.optionsList.innerHTML = '';
+        q.options.forEach((opt, i) => {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-label option-btn';
+          if (hasChoice) {
+            if (i === q.correct) btn.classList.add('is-correct');
+            else if (i === choice) btn.classList.add('is-wrong');
+            else btn.classList.add('is-dim');
+          }
+          btn.innerHTML = `<span class="option-key">${letters[i]}</span><span class="option-text">${opt}</span>`;
+          btn.addEventListener('click', () => {
+            if (picked[q.id] !== undefined) return;
+            picked[q.id] = i;
+            render();
+          });
+          li.appendChild(btn);
+          el.optionsList.appendChild(li);
+        });
+
+        if (hasChoice) {
+          el.explainBox.classList.remove('is-hidden');
+          const ok = choice === q.correct;
+          el.explainTitle.textContent = ok
+            ? `Correct! (${letters[q.correct]}) ${q.options[q.correct]}`
+            : `Correct Answer: (${letters[q.correct]}) ${q.options[q.correct]}`;
+          el.explainBody.textContent = q.explanation;
+        } else {
+          el.explainBox.classList.add('is-hidden');
+        }
+
+        el.prevBtn.disabled = index === 0;
+        el.nextBtn.textContent = index === list.length - 1 ? 'View Results →' : 'Next Question →';
+      }
+
+      function renderResult() {
+        const { answered, correct, total } = getStats();
+        const pct = total ? Math.round((correct / total) * 100) : 0;
+
+        el.resultTitle.textContent = `You scored ${correct} out of ${total}`;
+        el.resultSub.textContent = `Topic: ${TOPICS[activeTopic]} • Answered ${answered} of ${total} questions.`;
+        el.resultPercent.textContent = `${pct}%`;
+
+        el.resultGrid.innerHTML = '';
+        list.forEach((q, i) => {
+          const choice = picked[q.id];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'result-item';
+          let badge = '<span class="result-badge-skip">Skipped</span>';
+          if (choice !== undefined) {
+            badge =
+              choice === q.correct
+                ? '<span class="result-badge-ok">Correct</span>'
+                : '<span class="result-badge-no">Incorrect</span>';
+          }
+          btn.innerHTML = `<span><strong>Q${i + 1}.</strong> ${q.label}</span>${badge}`;
+          btn.addEventListener('click', () => {
+            showResult = false;
+            index = i;
+            render();
+          });
+          el.resultGrid.appendChild(btn);
+        });
+      }
+
+      function render() {
+        renderProgress();
+        el.quizView.classList.toggle('is-hidden', showResult);
+        el.resultView.classList.toggle('is-hidden', !showResult);
+        if (showResult) renderResult();
+        else renderQuestion();
+      }
+
+      el.prevBtn.addEventListener('click', () => {
+        if (index > 0) {
+          index--;
+          render();
+        }
+      });
+
+      el.nextBtn.addEventListener('click', () => {
+        if (index < list.length - 1) index++;
+        else showResult = true;
+        render();
+      });
+
+      el.backBtn.addEventListener('click', () => {
+        showResult = false;
+        render();
+      });
+
+      el.retryBtn.addEventListener('click', () => {
+        Object.keys(picked).forEach((k) => delete picked[k]);
+        index = 0;
+        showResult = false;
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
