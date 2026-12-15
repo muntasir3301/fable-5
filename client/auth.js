@@ -1,5 +1,6 @@
 const API_BASE = 'http://localhost:5000/api';
 const USER_KEY = 'fable5_user';
+const TOKEN_KEY = 'fable5_token';
 
 function getSavedUser() {
   try {
@@ -10,9 +11,14 @@ function getSavedUser() {
   }
 }
 
-function saveUser(user) {
+function saveSession(user, accessToken) {
   try {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (accessToken) {
+      localStorage.setItem(TOKEN_KEY, accessToken);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
   } catch {
     // Ignore storage quota or private mode errors
   }
@@ -21,6 +27,7 @@ function saveUser(user) {
 function clearUser() {
   try {
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
   } catch {
     // Ignore storage errors
   }
@@ -105,14 +112,7 @@ function initLoginForm() {
 
     try {
       const data = await postJson('/auth/login', { email, password });
-      const existing = getSavedUser();
-      const apiUser = data.user || { email };
-      const mergedUser =
-        existing && existing.email === (apiUser.email || email) && existing.name && !apiUser.name
-          ? { ...apiUser, name: existing.name }
-          : apiUser;
-
-      saveUser(mergedUser);
+      saveSession(data.user || { email }, data.accessToken || null);
       showMessage(messageEl, `${data.message || 'Login successful!'} Redirecting...`, 'success');
       updateAuthNav();
 
@@ -164,7 +164,22 @@ function initRegisterForm() {
 
     try {
       const data = await postJson('/auth/register', { name, email, password });
-      saveUser(data.user || { name, email });
+
+      if (data.needsEmailConfirmation) {
+        showMessage(
+          messageEl,
+          data.message || 'Account created! Please check your email to confirm your account.',
+          'success'
+        );
+        form.reset();
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = defaultBtnText;
+        }
+        return;
+      }
+
+      saveSession(data.user || { name, email }, data.accessToken || null);
       showMessage(messageEl, `${data.message || 'Account created!'} Redirecting...`, 'success');
       updateAuthNav();
 

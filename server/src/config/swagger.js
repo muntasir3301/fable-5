@@ -55,7 +55,11 @@ export const swaggerSpec = {
             },
           },
         },
-        responses: { 201: { description: 'Register route ready' } },
+        responses: {
+          201: { description: 'Account created with Supabase Auth' },
+          400: { description: 'Validation error or Supabase Auth error' },
+          409: { description: 'Account already exists' },
+        },
       },
     },
     '/api/auth/login': {
@@ -75,7 +79,11 @@ export const swaggerSpec = {
             },
           },
         },
-        responses: { 200: { description: 'Login route ready' } },
+        responses: {
+          200: { description: 'Login successful with access token' },
+          400: { description: 'Validation error' },
+          401: { description: 'Invalid login credentials' },
+        },
       },
     },
   },
