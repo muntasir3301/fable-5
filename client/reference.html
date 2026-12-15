@@ -74,7 +74,7 @@
         <div class="ref-layout">
           <aside class="ref-sidebar">
             <div class="card">
-              <h3>Topics</h3>
+              <h2>Topics</h2>
               <ul class="ref-sidebar-list">
                 <li>
                   <label for="rf-all" class="sidebar-filter">
@@ -116,7 +116,7 @@
             </div>
 
             <div class="card">
-              <h3>Field Strengths</h3>
+              <h2>Field Strengths</h2>
               <div class="field-list">
                 <div class="field-row">
                   <span>1.5 Tesla</span>
@@ -135,9 +135,17 @@
           </aside>
 
           <div class="ref-content">
-            <article class="ref-item" data-cat="contrast">
+            <input
+              type="search"
+              id="refSearch"
+              class="ref-search"
+              placeholder="Search reference (e.g. T1, FLAIR, k-space, SAR)..."
+              aria-label="Search reference entries"
+            />
+
+            <article class="ref-item" id="t1" data-cat="contrast">
               <span class="card-tag tag-beginner">Contrast &amp; Weighting</span>
-              <h3>What makes an image T1-weighted?</h3>
+              <h2>What makes an image T1-weighted?</h2>
               <p>
                 T1 weighting comes from a <strong>short TR</strong> and a
                 <strong>short TE</strong>. A short TR does not give tissues time
@@ -173,11 +181,12 @@
                   and post-contrast gadolinium studies.
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=weighting" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="contrast">
+            <article class="ref-item" id="t2" data-cat="contrast">
               <span class="card-tag tag-beginner">Contrast &amp; Weighting</span>
-              <h3>Why is fluid bright on a T2-weighted image?</h3>
+              <h2>Why is fluid bright on a T2-weighted image?</h2>
               <p>
                 T2 weighting requires a <strong>long TR</strong> and a
                 <strong>long TE</strong>. The long TE allows transverse
@@ -212,11 +221,12 @@
                   pathology, inflammation, edema, and tumors.
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=weighting" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="sequences">
+            <article class="ref-item" id="spin-vs-gradient" data-cat="sequences">
               <span class="card-tag tag-sequence">Pulse Sequences</span>
-              <h3>How does Spin Echo differ from Gradient Echo?</h3>
+              <h2>How does Spin Echo differ from Gradient Echo?</h2>
               <p>
                 <strong>Spin Echo (SE)</strong> uses an initial 90&deg; RF
                 excitation pulse followed by a 180&deg; RF refocusing pulse.
@@ -254,11 +264,12 @@
                   sensitive to hemorrhage and iron deposits (T2*).
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=weighting" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="sequences">
+            <article class="ref-item" id="flair" data-cat="sequences">
               <span class="card-tag tag-sequence">Pulse Sequences</span>
-              <h3>What is FLAIR and when is it used?</h3>
+              <h2>What is FLAIR and when is it used?</h2>
               <p>
                 <strong>FLAIR (Fluid-Attenuated Inversion Recovery)</strong> is
                 an inversion recovery sequence designed to suppress the high
@@ -294,13 +305,14 @@
                   subarachnoid hemorrhage.
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=ir" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="encoding">
+            <article class="ref-item" id="k-space" data-cat="encoding">
               <span class="card-tag tag-physics">Spatial Encoding</span>
-              <h3>
+              <h2>
                 How do K-Space and Fourier Transform form an MRI image?
-              </h3>
+              </h2>
               <p>
                 During an acquisition, magnetic field gradients encode spatial
                 position into signal frequency and phase. Raw echoes are stored
@@ -339,13 +351,14 @@
                   (G<sub>x</sub>).
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=diffusion" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="artifacts">
+            <article class="ref-item" id="chemical-shift" data-cat="artifacts">
               <span class="card-tag tag-troubleshoot"
                 >Artifacts &amp; Fixes</span
               >
-              <h3>What is Chemical Shift Artifact?</h3>
+              <h2>What is Chemical Shift Artifact?</h2>
               <p>
                 Chemical shift artifact occurs because hydrogen protons in fat
                 molecules precess at a slightly lower resonant frequency than
@@ -382,13 +395,14 @@
                   (Hz/pixel) or apply fat saturation techniques.
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=artifacts" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="artifacts">
+            <article class="ref-item" id="motion-ghosting" data-cat="artifacts">
               <span class="card-tag tag-troubleshoot"
                 >Artifacts &amp; Fixes</span
               >
-              <h3>How does Patient Motion cause Ghosting Artifacts?</h3>
+              <h2>How does Patient Motion cause Ghosting Artifacts?</h2>
               <p>
                 Patient motion (gross head movement, eye blinking, arterial
                 pulsation, or respiration) causes phase errors between
@@ -421,14 +435,15 @@
                   trajectories (BLADE/PROPELLER).
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=artifacts" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
 
-            <article class="ref-item" data-cat="safety">
+            <article class="ref-item" id="safety-sar" data-cat="safety">
               <span class="card-tag tag-clinical">MR Safety &amp; SAR</span>
-              <h3>
+              <h2>
                 What is SAR (Specific Absorption Rate) and the 4 MRI Safety
                 Zones?
-              </h3>
+              </h2>
               <p>
                 <strong>Specific Absorption Rate (SAR)</strong> measures the
                 radiofrequency (RF) energy absorbed per kilogram of tissue
@@ -441,14 +456,14 @@
               <div class="safety-zones-grid">
                 <div class="zone-card">
                   <span class="zone-badge zone-1">ZONE I</span>
-                  <h4>General Public Area</h4>
+                  <h3>General Public Area</h3>
                   <p>
                     Unrestricted corridors and reception outside the MRI suite.
                   </p>
                 </div>
                 <div class="zone-card">
                   <span class="zone-badge zone-2">ZONE II</span>
-                  <h4>Screening &amp; Prep</h4>
+                  <h3>Screening &amp; Prep</h3>
                   <p>
                     Interface between public areas and controlled MRI rooms;
                     patient screening occurs here.
@@ -456,7 +471,7 @@
                 </div>
                 <div class="zone-card">
                   <span class="zone-badge zone-3">ZONE III</span>
-                  <h4>Control Room (Restricted)</h4>
+                  <h3>Control Room (Restricted)</h3>
                   <p>
                     Access limited to screened personnel; physical badge/lock
                     boundary before magnet room.
@@ -464,7 +479,7 @@
                 </div>
                 <div class="zone-card">
                   <span class="zone-badge zone-4">ZONE IV</span>
-                  <h4>Scanner Magnet Room</h4>
+                  <h3>Scanner Magnet Room</h3>
                   <p>
                     Contains the active B<sub>0</sub> field; strict
                     ferromagnetic projectile and MR Conditional implant control.
@@ -488,7 +503,12 @@
                   immediately due to oxygen displacement.
                 </li>
               </ul>
+              <a href="quiz-play.html?topic=all" class="ref-quiz-link">Practice this topic in Quiz &rarr;</a>
             </article>
+
+            <p id="refEmpty" class="ref-empty is-hidden">
+              No matching reference entries found.
+            </p>
           </div>
         </div>
       </div>
@@ -507,5 +527,29 @@
         </div>
       </div>
     </footer>
+    <script>
+      const searchInput = document.getElementById('refSearch');
+      const emptyMsg = document.getElementById('refEmpty');
+      const items = document.querySelectorAll('.ref-item');
+      const radios = document.querySelectorAll('input[name="ref-filter"]');
+
+      function filterReference() {
+        const q = searchInput.value.trim().toLowerCase();
+        const selected = document.querySelector('input[name="ref-filter"]:checked').id.replace('rf-', '');
+        let visible = 0;
+
+        items.forEach((item) => {
+          const matchText = !q || item.textContent.toLowerCase().includes(q);
+          const matchCat = selected === 'all' || item.dataset.cat === selected;
+          item.classList.toggle('is-hidden', !matchText);
+          if (matchText && matchCat) visible++;
+        });
+
+        emptyMsg.classList.toggle('is-hidden', visible > 0);
+      }
+
+      searchInput.addEventListener('input', filterReference);
+      radios.forEach((r) => r.addEventListener('change', filterReference));
+    </script>
   </body>
 </html>
