@@ -36,7 +36,7 @@
             <p>Sign in to continue your MRI physics courses and quizzes.</p>
           </div>
 
-          <form class="auth-form" action="#" method="post">
+          <form id="loginForm" class="auth-form" method="post">
             <div class="form-field">
               <label for="login-email">Email</label>
               <input
@@ -60,6 +60,8 @@
                 required
               />
             </div>
+
+            <p id="authMessage" class="auth-message is-hidden" role="alert" aria-live="polite"></p>
 
             <button type="submit" class="btn btn-primary auth-submit">
               Sign In
@@ -86,5 +88,6 @@
         </div>
       </div>
     </footer>
+    <script src="auth.js"></script>
   </body>
 </html>
