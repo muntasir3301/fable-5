@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fable-5 — Lesson 1.2: T1 vs T2 Contrast</title>
+    <title>Fable-5 — Course Lesson</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -28,201 +28,61 @@
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="courses.html">Courses</a>
         <span aria-hidden="true">/</span>
-        <span>Module 1: Foundations</span>
+        <span id="crumbModule"></span>
         <span aria-hidden="true">/</span>
-        <span>Lesson 1.2</span>
+        <span id="crumbLesson"></span>
       </nav>
 
-      <h1>Course Lesson: T1 vs T2 Contrast &amp; Pulse Sequences</h1>
-      <p class="lead">
-        Interactive course module covering longitudinal relaxation (T1),
-        transverse decay (T2), and clinical sequence interpretation.
-      </p>
+      <h1 id="pageHeading"></h1>
+      <p id="pageLead" class="lead"></p>
 
       <section class="panel-box">
-        <span class="card-tag tag-sequence">Module 1 &bull; Lesson 1.2</span>
-        <h2>Dark or Bright? T1 vs T2 Contrast</h2>
-        <p>
-          The fundamental visual rule that allows you to instantly differentiate
-          T1 from T2-weighted scans in clinical practice:
-        </p>
+        <span id="lessonTag" class="card-tag"></span>
+        <h2 id="lessonTitle"></h2>
+        <p id="lessonSummary"></p>
 
-        <div class="lesson-compare-grid">
-          <div class="lesson-compare-col">
-            <div class="scan-viewport">
-              <div class="viewport-bar">
-                <span class="viewport-label">T1-WEIGHTED</span>
-                <span class="viewport-params">SE &bull; 3.0T</span>
-              </div>
-              <img
-                src="img/lesson-t1.jpg"
-                alt="T1 Weighted Brain MRI Scan"
-                class="lesson-img"
-              />
-            </div>
-            <h3>T1-Weighted Scan</h3>
-            <div class="compare-rows">
-              <div class="compare-row">
-                <span>Ventricles (CSF Fluid)</span>
-                <span class="signal-dark">DARK</span>
-              </div>
-              <div class="compare-row">
-                <span>Fat / White Matter</span>
-                <span class="signal-bright">BRIGHT</span>
-              </div>
-            </div>
-            <p class="compare-timing">
-              Short TR (&lt; 600 ms) &bull; Short TE (&lt; 20 ms)
-            </p>
-          </div>
+        <div id="lessonVisual"></div>
 
-          <div class="lesson-compare-col">
-            <div class="scan-viewport">
-              <div class="viewport-bar">
-                <span class="viewport-label">T2-WEIGHTED</span>
-                <span class="viewport-params">SE &bull; 3.0T</span>
-              </div>
-              <img
-                src="img/lesson-t2.jpg"
-                alt="T2 Weighted Brain MRI Scan"
-                class="lesson-img"
-              />
-            </div>
-            <h3>T2-Weighted Scan</h3>
-            <div class="compare-rows">
-              <div class="compare-row">
-                <span>Ventricles (CSF Fluid)</span>
-                <span class="signal-bright">BRIGHT</span>
-              </div>
-              <div class="compare-row">
-                <span>Fat / White Matter</span>
-                <span class="signal-mid">DARK / INTERMEDIATE</span>
-              </div>
-            </div>
-            <p class="compare-timing">
-              Long TR (&gt; 2000 ms) &bull; Long TE (&gt; 80 ms)
-            </p>
-          </div>
-        </div>
+        <ul id="lessonPoints" class="keypoints-list"></ul>
 
-        <div class="callout-box">
-          <strong>Clinical Takeaway Rule:</strong> Look at fluid in the
-          ventricles. On T1, fluid is dark. On T2, fluid is bright. Because most
-          pathological conditions (edema, inflammation, tumors) increase free
-          water content, they appear bright on T2 images.
-        </div>
+        <div id="lessonTakeaway" class="callout-box"></div>
 
         <details class="formula-details">
-          <summary>Key Physics Parameters &amp; Larmor Equation</summary>
+          <summary>Key Parameters &amp; Formulas</summary>
           <div class="formula-body">
-            <p>
-              RF excitation occurs when the transmitted RF pulse matches the
-              hydrogen proton precession frequency defined by the Larmor
-              equation, while TR and TE determine contrast weighting:
-            </p>
-            <div class="formula-grid">
-              <div class="formula-card">
-                <strong>Larmor Frequency</strong>
-                <code>&omega;<sub>0</sub> = &gamma; &middot; B<sub>0</sub> (&gamma; = 42.58 MHz/T)</code>
-              </div>
-              <div class="formula-card">
-                <strong>T1 Recovery (Longitudinal)</strong>
-                <code>M<sub>z</sub>(t) = M<sub>0</sub>(1 &minus; e<sup>&minus;TR/T1</sup>)</code>
-              </div>
-              <div class="formula-card">
-                <strong>T2 Decay (Transverse)</strong>
-                <code>M<sub>xy</sub>(t) = M<sub>0</sub> &middot; e<sup>&minus;TE/T2</sup></code>
-              </div>
-              <div class="formula-card">
-                <strong>Scan Time (2D Spin Echo)</strong>
-                <code>Time = TR &times; N<sub>phase</sub> &times; NEX</code>
-              </div>
-            </div>
+            <div id="formulaGrid" class="formula-grid"></div>
           </div>
         </details>
 
         <div class="btn-group">
-          <a href="quiz.html" class="btn btn-primary"
-            >Take Weighting Quiz &rarr;</a
+          <a id="quizLink" href="quiz.html" class="btn btn-primary"
+            >Practice Related Quiz &rarr;</a
           >
-          <a href="reference.html" class="btn btn-secondary"
-            >Open Reference Library &rarr;</a
+          <a id="refLink" href="reference.html" class="btn btn-secondary"
+            >Open Reference Entry &rarr;</a
           >
-          <a href="courses.html" class="btn btn-secondary"
-            >&larr; Back to All Courses</a
+          <a href="courses.html" class="btn btn-secondary">All Courses</a>
+        </div>
+
+        <div class="quiz-nav">
+          <a id="prevLesson" href="courses.html" class="btn btn-secondary"
+            >&larr; Previous Lesson</a
+          >
+          <a id="nextLesson" href="courses.html" class="btn btn-primary"
+            >Next Lesson &rarr;</a
           >
         </div>
       </section>
 
       <section class="section-block">
-        <h2>Included Module 1 Lessons</h2>
+        <h2 id="modHeading">Module Lessons</h2>
 
         <div class="module-header">
-          <span class="module-num">01</span>
-          <span>Module 1: Foundations of MRI Physics</span>
+          <span id="modNum" class="module-num"></span>
+          <span id="modTitle"></span>
         </div>
 
-        <div class="lesson-list">
-          <div class="lesson-row">
-            <div class="lesson-main">
-              <img
-                src="img/lesson-what-is-mri.jpg"
-                alt="MRI Lesson Preview"
-                class="lesson-thumb"
-              />
-              <div class="lesson-info">
-                <h4>Lesson 1.1: What is an MRI Image?</h4>
-                <p>
-                  Pixels, signal brightness, and how tissue water protons respond
-                  to static magnetic fields.
-                </p>
-              </div>
-            </div>
-            <div class="lesson-actions">
-              <span class="card-tag tag-beginner">Beginner</span>
-            </div>
-          </div>
-
-          <div class="lesson-row lesson-active">
-            <div class="lesson-main">
-              <img
-                src="img/lesson-t1.jpg"
-                alt="T1 Lesson Preview"
-                class="lesson-thumb"
-              />
-              <div class="lesson-info">
-                <h4>Lesson 1.2: Dark or Bright? T1 vs T2 Contrast</h4>
-                <p>
-                  The golden rule for differentiating T1, T2, and Proton Density
-                  weighting.
-                </p>
-              </div>
-            </div>
-            <div class="lesson-actions">
-              <span class="card-tag tag-active">Active Lesson</span>
-            </div>
-          </div>
-
-          <div class="lesson-row">
-            <div class="lesson-main">
-              <img
-                src="img/brain_axial.jpg"
-                alt="Net Magnetization Preview"
-                class="lesson-thumb"
-              />
-              <div class="lesson-info">
-                <h4>Lesson 1.3: Net Magnetization &amp; Larmor Frequency</h4>
-                <p>
-                  Precession, gyromagnetic ratio, and resonance at 1.5 Tesla vs
-                  3.0 Tesla.
-                </p>
-              </div>
-            </div>
-            <div class="lesson-actions">
-              <span class="card-tag tag-beginner">Beginner</span>
-            </div>
-          </div>
-        </div>
+        <div id="moduleLessons" class="lesson-list"></div>
       </section>
     </main>
 
@@ -239,5 +99,409 @@
         </div>
       </div>
     </footer>
+
+    <script>
+      const MODULES = {
+        '01': 'Module 1: Foundations of MRI Physics',
+        '02': 'Module 2: Pulse Sequences & Timing',
+        '03': 'Module 3: Contrast Agents & Spatial Encoding',
+        '04': 'Module 4: Safety & Image Artifacts',
+      };
+
+      const LESSONS = [
+        {
+          id: '1.1',
+          mod: '01',
+          level: 'Beginner',
+          tagClass: 'tag-beginner',
+          title: 'What is an MRI Image?',
+          lead: 'How tissue hydrogen protons, magnetic fields, and signal intensity build grayscale MRI pixels.',
+          summary:
+            'Every pixel brightness value in an MRI scan reflects how strongly hydrogen protons in water and fat respond to magnetic fields and RF pulses.',
+          img: 'img/lesson-what-is-mri.jpg',
+          label: 'MRI SIGNAL BASICS',
+          params: '1H PROTONS • SIGNAL INTENSITY',
+          caption: 'Tissue contrast arises from differences in proton density and relaxation rates.',
+          points: [
+            '<strong>Hydrogen Focus:</strong> MRI maps abundant water and fat protons (1H) inside human tissue.',
+            '<strong>Bright vs Dark:</strong> High transverse signal creates bright pixels; low signal or air/bone creates dark signal voids.',
+            '<strong>Non-Ionizing:</strong> Uses magnetic fields and radiofrequency waves instead of X-rays.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> MRI contrast is not fixed like CT Hounsfield units—changing sequence timings changes which tissues look bright or dark.',
+          formulas: [
+            { name: 'Voxel Signal', code: 'S ∝ ρ(H) · f(T1, T2)' },
+            { name: 'Clinical Field Range', code: 'B0 = 1.5T or 3.0T' },
+          ],
+          topic: 'all',
+          ref: '#t1',
+        },
+        {
+          id: '1.2',
+          mod: '01',
+          level: 'Beginner',
+          tagClass: 'tag-sequence',
+          title: 'Dark or Bright? T1 vs T2 Contrast',
+          lead: 'Longitudinal relaxation (T1), transverse decay (T2), and clinical sequence interpretation.',
+          summary:
+            'The fundamental visual rule that allows you to instantly differentiate T1-weighted from T2-weighted scans in clinical practice:',
+          compare: true,
+          img: 'img/lesson-t1.jpg',
+          points: [
+            '<strong>T1 Timing:</strong> Short TR (&lt; 600 ms) and Short TE (&lt; 20 ms) keep CSF dark and fat/white matter bright.',
+            '<strong>T2 Timing:</strong> Long TR (&gt; 2000 ms) and Long TE (&gt; 80 ms) make CSF and edema intensely bright.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway Rule:</strong> Look at fluid in the ventricles. On T1, fluid is dark. On T2, fluid is bright. Most pathology increases free water, appearing bright on T2.',
+          formulas: [
+            { name: 'T1 Recovery (Longitudinal)', code: 'Mz(t) = M0(1 − e^(−TR/T1))' },
+            { name: 'T2 Decay (Transverse)', code: 'Mxy(t) = M0 · e^(−TE/T2)' },
+          ],
+          topic: 'weighting',
+          ref: '#t1',
+        },
+        {
+          id: '1.3',
+          mod: '01',
+          level: 'Beginner',
+          tagClass: 'tag-beginner',
+          title: 'Net Magnetization & Larmor Frequency',
+          lead: 'Proton precession, gyromagnetic ratio, and resonance frequencies at 1.5T and 3.0T.',
+          summary:
+            'Inside the main magnetic field (B0), spinning protons align to produce net magnetization (M0) and precess at a precise resonant frequency.',
+          img: 'img/brain_axial.jpg',
+          label: 'LARMOR RESONANCE',
+          params: 'γ = 42.58 MHz/T • B0',
+          caption: 'RF pulses must match the Larmor frequency to tip net magnetization into the transverse plane.',
+          points: [
+            '<strong>1.5 Tesla:</strong> Hydrogen precesses at approximately 63.86 MHz.',
+            '<strong>3.0 Tesla:</strong> Double the field doubles precession frequency to ~127.73 MHz and improves SNR.',
+            '<strong>Resonance:</strong> Only RF energy tuned to ω0 transfers energy to protons.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Higher B0 increases Larmor frequency and signal-to-noise ratio, while also increasing RF energy deposition (SAR).',
+          formulas: [
+            { name: 'Larmor Equation', code: 'ω0 = γ · B0' },
+            { name: 'Gyromagnetic Ratio (1H)', code: 'γ = 42.58 MHz/T' },
+          ],
+          topic: 'weighting',
+          ref: '#k-space',
+        },
+        {
+          id: '2.1',
+          mod: '02',
+          level: 'Core Sequence',
+          tagClass: 'tag-sequence',
+          title: 'Spin Echo (SE) Sequence',
+          lead: 'Classic 90° excitation and 180° refocusing pulses for clean true T2 contrast.',
+          summary:
+            'Spin Echo follows a 90° excitation pulse with a 180° refocusing pulse at TE/2 to rephase spins dephased by static magnetic field inhomogeneities.',
+          img: 'img/contrast-t1-pd-t2.jpg',
+          label: 'SPIN ECHO SPECTRUM',
+          params: '90° RF → 180° REFOCUS',
+          caption: 'Spin Echo produces T1, Proton Density, or T2 weighting by adjusting TR and TE.',
+          points: [
+            '<strong>180° Pulse Benefit:</strong> Cancels fixed field inhomogeneities to yield true T2 relaxation contrast.',
+            '<strong>Fast Spin Echo (FSE):</strong> Applies multiple 180° pulses per TR (echo train) to cut scan time.',
+            '<strong>Trade-off:</strong> Higher RF energy deposition (SAR) compared with Gradient Echo.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Use Spin Echo / FSE when you want high image quality with minimal metal or air susceptibility distortion.',
+          formulas: [
+            { name: 'Echo Timing', code: '180° pulse at TE / 2' },
+            { name: '2D SE Scan Time', code: 'Time = TR × Nphase × NEX' },
+          ],
+          topic: 'weighting',
+          ref: '#spin-vs-gradient',
+        },
+        {
+          id: '2.2',
+          mod: '02',
+          level: 'Core Sequence',
+          tagClass: 'tag-sequence',
+          title: 'Gradient Recalled Echo (GRE)',
+          lead: 'Low flip angles and bipolar gradient refocusing for rapid imaging and T2* sensitivity.',
+          summary:
+            'Gradient Echo replaces the 180° RF refocusing pulse with a bipolar gradient reversal and uses flip angles under 90° for very short TRs.',
+          img: 'img/quiz-t2.jpg',
+          label: 'GRADIENT ECHO',
+          params: 'FLIP < 90° • T2* DECAY',
+          caption: 'Without a 180° pulse, GRE remains sensitive to T2* magnetic susceptibility effects.',
+          points: [
+            '<strong>Fast Acquisition:</strong> Small flip angles leave longitudinal magnetization available, allowing short TRs and 3D breath-hold scans.',
+            '<strong>T2* Sensitivity:</strong> Highlights hemorrhage, calcium, and iron deposition as dark blooming.',
+            '<strong>Low SAR:</strong> Omitting 180° RF pulses significantly lowers tissue heating.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> GRE is ideal for rapid 3D volume imaging and detecting micro-hemorrhages that Spin Echo might miss.',
+          formulas: [
+            { name: 'T2* Relationship', code: '1/T2* = 1/T2 + γ·ΔB0' },
+            { name: 'Ernst Angle (Max Signal)', code: 'cos(α) = e^(−TR/T1)' },
+          ],
+          topic: 'weighting',
+          ref: '#spin-vs-gradient',
+        },
+        {
+          id: '2.3',
+          mod: '02',
+          level: 'Clinical',
+          tagClass: 'tag-clinical',
+          title: 'Inversion Recovery (FLAIR & STIR)',
+          lead: 'Using a preparatory 180° inversion pulse and Inversion Time (TI) to null fluid or fat.',
+          summary:
+            'Inversion Recovery begins with a 180° inverting pulse and waits an Inversion Time (TI) until the unwanted tissue crosses zero longitudinal magnetization.',
+          img: 'img/quiz-flair.jpg',
+          label: 'FLAIR INVERSION RECOVERY',
+          params: 'TI 2500 ms • CSF NULLED',
+          caption: 'FLAIR nulls bright CSF so periventricular lesions stand out clearly.',
+          points: [
+            '<strong>FLAIR (Fluid-Attenuated):</strong> Long TI (~2200–2500 ms) nulls free water/CSF while keeping T2 lesion contrast.',
+            '<strong>STIR (Fat Suppression):</strong> Short TI (~150–180 ms at 1.5T) nulls fat signal uniformly across large fields.',
+            '<strong>Clinical Impact:</strong> Essential for MS plaques, stroke, and musculoskeletal edema.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Null point occurs at roughly 0.69 × T1 of the target tissue—short TI suppresses fat (STIR), long TI suppresses CSF (FLAIR).',
+          formulas: [
+            { name: 'Null Point TI', code: 'TI_null ≈ 0.693 × T1' },
+            { name: 'FLAIR Timing', code: 'TI ≈ 2200–2500 ms' },
+          ],
+          topic: 'ir',
+          ref: '#flair',
+        },
+        {
+          id: '3.1',
+          mod: '03',
+          level: 'Clinical',
+          tagClass: 'tag-clinical',
+          title: 'Gadolinium Contrast (T1 Shortening)',
+          lead: 'How paramagnetic contrast agents shorten T1 relaxation and highlight pathology.',
+          summary:
+            'Intravenous Gadolinium chelates interact with nearby water protons to speed up T1 longitudinal recovery, producing bright enhancement on T1-weighted scans.',
+          img: 'img/gd-enhancement.jpg',
+          label: 'PRE VS POST GADOLINIUM',
+          params: 'T1-WEIGHTED + CONTRAST',
+          caption: 'Disruption of the blood-brain barrier allows Gadolinium leakage and bright T1 enhancement.',
+          points: [
+            '<strong>Mechanism:</strong> Paramagnetic ions shorten local T1 relaxation times rather than emitting signal themselves.',
+            '<strong>Always T1-Weighted:</strong> Post-contrast images use T1 weighting (often with fat suppression) so enhancement stands out.',
+            '<strong>Safety Check:</strong> Screen renal function (eGFR) when clinically indicated.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Compare pre-contrast and post-contrast T1 scans in identical planes to distinguish true enhancement from native bright fat or blood.',
+          formulas: [
+            { name: 'Relaxation Effect', code: 'T1_post < T1_pre' },
+            { name: 'Signal Gain', code: 'Faster Mz recovery → Bright T1' },
+          ],
+          topic: 'ir',
+          ref: '#t1',
+        },
+        {
+          id: '3.2',
+          mod: '03',
+          level: 'Physics',
+          tagClass: 'tag-physics',
+          title: 'Understanding K-Space & Fourier Transform',
+          lead: 'How raw spatial frequencies map contrast and edge resolution into anatomical images.',
+          summary:
+            'MRI scanners do not capture pixels directly; they sample spatial frequencies into a raw data grid called k-space and convert it via 2D Fast Fourier Transform.',
+          img: 'img/quiz-dwi.jpg',
+          label: 'SPATIAL ENCODING & DWI',
+          params: '2D FFT • K-SPACE MATRIX',
+          caption: 'Gradients encode space into frequency and phase across k-space lines.',
+          points: [
+            '<strong>Center of K-Space:</strong> Low spatial frequencies governing image brightness, contrast, and SNR.',
+            '<strong>Periphery of K-Space:</strong> High spatial frequencies governing sharp edges and spatial resolution.',
+            '<strong>Three Gradients:</strong> Slice select (Gz), Phase encoding (Gy), and Frequency readout (Gx).',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Motion during central k-space filling ruins overall contrast, while skipping outer k-space lines reduces sharpness.',
+          formulas: [
+            { name: 'Image Reconstruction', code: 'Image = 2D FFT⁻¹(K-Space)' },
+            { name: 'Pixel Size', code: 'Δx = FOV / Matrix' },
+          ],
+          topic: 'diffusion',
+          ref: '#k-space',
+        },
+        {
+          id: '4.1',
+          mod: '04',
+          level: 'Troubleshooting',
+          tagClass: 'tag-troubleshoot',
+          title: 'Patient Motion & Physiological Ghosting',
+          lead: 'Recognizing phase-encoding ghosting artifacts and applying practical remedies.',
+          summary:
+            'Voluntary movement, breathing, swallowing, or vascular pulsation introduces phase errors between TR steps, projecting repeating ghosts across the image.',
+          img: 'img/artifact-motion.jpg',
+          label: 'MOTION GHOSTING',
+          params: 'PHASE-ENCODING AXIS',
+          caption: 'Ghost copies always propagate along the phase-encoding direction regardless of motion direction.',
+          points: [
+            '<strong>Axis Rule:</strong> Because phase encoding takes seconds to minutes, motion ghosts align strictly along the phase axis.',
+            '<strong>Swap Axes:</strong> Swap phase and frequency directions to project unavoidable pulsation away from target anatomy.',
+            '<strong>Motion Mitigation:</strong> Use breath-holds, ECG/respiratory gating, or radial k-space (BLADE/PROPELLER).',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Whenever you see repeating ghost arcs, check the phase-encoding direction first—swapping axes or adding gating solves most cases.',
+          formulas: [
+            { name: 'Artifact Axis', code: 'Always Phase-Encoding (Gy)' },
+            { name: 'Quick Fix', code: 'Swap Phase/Freq or Radial K-Space' },
+          ],
+          topic: 'artifacts',
+          ref: '#motion-ghosting',
+        },
+        {
+          id: '4.2',
+          mod: '04',
+          level: 'Troubleshooting',
+          tagClass: 'tag-troubleshoot',
+          title: 'Chemical Shift & Susceptibility',
+          lead: 'Water-fat frequency misregistration, dark/bright boundary bands, and bandwidth tuning.',
+          summary:
+            'Fat protons precess ~3.5 ppm slower than water protons. During frequency readout, the scanner maps fat pixels slightly shifted from their true position.',
+          img: 'img/artifact-chemical-shift.jpg',
+          label: 'CHEMICAL SHIFT',
+          params: 'FREQUENCY-ENCODING AXIS',
+          caption: 'Dark and bright rim artifacts appear at water-fat borders along frequency encoding.',
+          points: [
+            '<strong>Axis Rule:</strong> Chemical shift (type 1) occurs strictly along the frequency-encoding axis.',
+            '<strong>Field Scaling:</strong> At 1.5T the fat-water offset is ~220 Hz; at 3.0T it doubles to ~440 Hz.',
+            '<strong>Remedy:</strong> Increase receiver bandwidth (Hz/pixel) or apply fat saturation.',
+          ],
+          takeaway:
+            '<strong>Clinical Takeaway:</strong> Higher receiver bandwidth shrinks chemical shift displacement in pixels, at the cost of a modest drop in SNR.',
+          formulas: [
+            { name: 'Fat-Water Shift', code: 'Δf ≈ 3.5 ppm (220 Hz @ 1.5T)' },
+            { name: 'Pixel Shift', code: 'Shift = Δf / Bandwidth_per_pixel' },
+          ],
+          topic: 'artifacts',
+          ref: '#chemical-shift',
+        },
+      ];
+
+      const idParam = new URLSearchParams(window.location.search).get('lesson');
+      let currentIdx = LESSONS.findIndex((l) => l.id === idParam);
+      if (currentIdx === -1) currentIdx = 0;
+
+      const lesson = LESSONS[currentIdx];
+      const modTitle = MODULES[lesson.mod];
+
+      document.title = `Fable-5 — Lesson ${lesson.id}: ${lesson.title}`;
+      document.getElementById('crumbModule').textContent = modTitle;
+      document.getElementById('crumbLesson').textContent = `Lesson ${lesson.id}`;
+      document.getElementById('pageHeading').textContent = `Lesson ${lesson.id}: ${lesson.title}`;
+      document.getElementById('pageLead').textContent = lesson.lead;
+
+      const tagEl = document.getElementById('lessonTag');
+      tagEl.className = `card-tag ${lesson.tagClass}`;
+      tagEl.textContent = `Module ${Number(lesson.mod)} • Lesson ${lesson.id}`;
+
+      document.getElementById('lessonTitle').textContent = lesson.title;
+      document.getElementById('lessonSummary').textContent = lesson.summary;
+
+      const visualEl = document.getElementById('lessonVisual');
+      if (lesson.compare) {
+        visualEl.innerHTML = `
+          <div class="lesson-compare-grid">
+            <div class="lesson-compare-col">
+              <div class="scan-viewport">
+                <div class="viewport-bar">
+                  <span class="viewport-label">T1-WEIGHTED</span>
+                  <span class="viewport-params">SE &bull; 3.0T</span>
+                </div>
+                <img src="img/lesson-t1.jpg" alt="T1 Weighted Brain MRI Scan" class="lesson-img" />
+              </div>
+              <h3>T1-Weighted Scan</h3>
+              <div class="compare-rows">
+                <div class="compare-row"><span>Ventricles (CSF Fluid)</span><span class="signal-dark">DARK</span></div>
+                <div class="compare-row"><span>Fat / White Matter</span><span class="signal-bright">BRIGHT</span></div>
+              </div>
+              <p class="compare-timing">Short TR (&lt; 600 ms) &bull; Short TE (&lt; 20 ms)</p>
+            </div>
+            <div class="lesson-compare-col">
+              <div class="scan-viewport">
+                <div class="viewport-bar">
+                  <span class="viewport-label">T2-WEIGHTED</span>
+                  <span class="viewport-params">SE &bull; 3.0T</span>
+                </div>
+                <img src="img/lesson-t2.jpg" alt="T2 Weighted Brain MRI Scan" class="lesson-img" />
+              </div>
+              <h3>T2-Weighted Scan</h3>
+              <div class="compare-rows">
+                <div class="compare-row"><span>Ventricles (CSF Fluid)</span><span class="signal-bright">BRIGHT</span></div>
+                <div class="compare-row"><span>Fat / White Matter</span><span class="signal-mid">DARK / INTERMEDIATE</span></div>
+              </div>
+              <p class="compare-timing">Long TR (&gt; 2000 ms) &bull; Long TE (&gt; 80 ms)</p>
+            </div>
+          </div>`;
+      } else {
+        visualEl.innerHTML = `
+          <div class="scan-viewport ref-figure ref-figure-wide">
+            <div class="viewport-bar">
+              <span class="viewport-label">${lesson.label}</span>
+              <span class="viewport-params">${lesson.params}</span>
+            </div>
+            <img src="${lesson.img}" alt="${lesson.title}" />
+            <div class="image-caption">${lesson.caption}</div>
+          </div>`;
+      }
+
+      document.getElementById('lessonPoints').innerHTML = lesson.points.map((p) => `<li>${p}</li>`).join('');
+      document.getElementById('lessonTakeaway').innerHTML = lesson.takeaway;
+      document.getElementById('formulaGrid').innerHTML = lesson.formulas
+        .map((f) => `<div class="formula-card"><strong>${f.name}</strong><code>${f.code}</code></div>`)
+        .join('');
+
+      document.getElementById('quizLink').href = `quiz-play.html?topic=${lesson.topic}`;
+      document.getElementById('refLink').href = `reference.html${lesson.ref}`;
+
+      const prevEl = document.getElementById('prevLesson');
+      const nextEl = document.getElementById('nextLesson');
+
+      if (currentIdx > 0) {
+        const prev = LESSONS[currentIdx - 1];
+        prevEl.href = `course.html?lesson=${prev.id}`;
+        prevEl.textContent = `← Lesson ${prev.id}`;
+      } else {
+        prevEl.href = 'courses.html';
+        prevEl.textContent = '← All Courses';
+      }
+
+      if (currentIdx < LESSONS.length - 1) {
+        const next = LESSONS[currentIdx + 1];
+        nextEl.href = `course.html?lesson=${next.id}`;
+        nextEl.textContent = `Next: Lesson ${next.id} →`;
+      } else {
+        nextEl.href = `quiz-play.html?topic=all`;
+        nextEl.textContent = 'Take Final Quiz →';
+      }
+
+      document.getElementById('modHeading').textContent = `Included in ${modTitle}`;
+      document.getElementById('modNum').textContent = lesson.mod;
+      document.getElementById('modTitle').textContent = modTitle;
+
+      const siblings = LESSONS.filter((l) => l.mod === lesson.mod);
+      document.getElementById('moduleLessons').innerHTML = siblings
+        .map((s) => {
+          const active = s.id === lesson.id;
+          return `
+            <div class="lesson-row${active ? ' lesson-active' : ''}">
+              <div class="lesson-main">
+                <img src="${s.img}" alt="${s.title}" class="lesson-thumb" />
+                <div class="lesson-info">
+                  <h4>Lesson ${s.id}: ${s.title}</h4>
+                  <p>${s.lead}</p>
+                </div>
+              </div>
+              <div class="lesson-actions">
+                ${
+                  active
+                    ? '<span class="card-tag tag-active">Active Lesson</span>'
+                    : `<span class="card-tag ${s.tagClass}">${s.level}</span><a href="course.html?lesson=${s.id}" class="btn btn-secondary btn-sm">Open &rarr;</a>`
+                }
+              </div>
+            </div>`;
+        })
+        .join('');
+    </script>
   </body>
 </html>
