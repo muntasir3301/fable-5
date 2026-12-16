@@ -8,10 +8,17 @@ const statusEl = document.getElementById("engine-status");
 const viewSelect = document.getElementById("view-mode");
 const fieldSelect = document.getElementById("field-select");
 const seControls = document.getElementById("se-controls");
+const seqSelect = document.getElementById("seq-select");
 const trSlider = document.getElementById("tr-slider");
 const teSlider = document.getElementById("te-slider");
+const faGroup = document.getElementById("fa-group");
+const tiGroup = document.getElementById("ti-group");
+const faSlider = document.getElementById("fa-slider");
+const tiSlider = document.getElementById("ti-slider");
 const trVal = document.getElementById("tr-val");
 const teVal = document.getElementById("te-val");
+const faVal = document.getElementById("fa-val");
+const tiVal = document.getElementById("ti-val");
 const presetButtons = document.querySelectorAll(".sim-preset-btn");
 const tissueFieldLabel = document.getElementById("tissue-field-label");
 const tissueTableBody = document.getElementById("tissue-table-body");
@@ -111,15 +118,28 @@ function resetInspector(labelText) {
   inspSig.textContent = "--";
 }
 
-async function loadSpinEcho() {
+function syncParamLabels() {
+  const seq = seqSelect.value;
+  trVal.textContent = `${trSlider.value} ms`;
+  teVal.textContent = `${teSlider.value} ms`;
+  faVal.textContent = `${faSlider.value}°`;
+  tiVal.textContent = `${tiSlider.value} ms`;
+  faGroup.hidden = seq !== "GRE";
+  tiGroup.hidden = seq !== "IR";
+}
+
+async function loadSimulation() {
   const field = fieldSelect.value;
+  const seq = seqSelect.value;
   const tr = trSlider.value;
   const te = teSlider.value;
+  const fa = faSlider.value;
+  const ti = tiSlider.value;
   statusEl.className = "sim-status";
-  statusEl.textContent = "Simulating Spin Echo on Python engine...";
+  statusEl.textContent = `Simulating ${seq} on Python engine...`;
 
   try {
-    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&TR=${tr}&TE=${te}`;
+    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -131,7 +151,15 @@ async function loadSpinEcho() {
 
     renderFloatToCanvas(canvas, currentSignal, currentSize);
     renderTissueTable(currentTissues, data.field);
-    metaEl.textContent = `${data.field} • SE • TR ${data.TR} ms • TE ${data.TE} ms`;
+
+    if (data.sequence === "GRE") {
+      metaEl.textContent = `${data.field} • GRE • TR ${data.TR} • TE ${data.TE} • FA ${data.FA}°`;
+    } else if (data.sequence === "IR") {
+      metaEl.textContent = `${data.field} • IR • TR ${data.TR} • TE ${data.TE} • TI ${data.TI} ms`;
+    } else {
+      metaEl.textContent = `${data.field} • SE • TR ${data.TR} • TE ${data.TE} ms`;
+    }
+
     statusEl.className = "sim-status is-online";
     statusEl.textContent = `Python engine connected (${ENGINE_URL})`;
     resetInspector("Hover canvas");
@@ -176,9 +204,10 @@ async function loadPhantom() {
 }
 
 function refreshView() {
-  seControls.hidden = viewSelect.value !== "spin_echo";
-  if (viewSelect.value === "spin_echo") {
-    loadSpinEcho();
+  seControls.hidden = viewSelect.value !== "simulate";
+  syncParamLabels();
+  if (viewSelect.value === "simulate") {
+    loadSimulation();
   } else if (viewSelect.value === "gradient") {
     renderTestGradient();
   } else {
@@ -186,12 +215,11 @@ function refreshView() {
   }
 }
 
-function scheduleSpinEcho() {
-  trVal.textContent = `${trSlider.value} ms`;
-  teVal.textContent = `${teSlider.value} ms`;
-  if (viewSelect.value !== "spin_echo") return;
+function scheduleSimulation() {
+  syncParamLabels();
+  if (viewSelect.value !== "simulate") return;
   clearTimeout(seTimer);
-  seTimer = setTimeout(loadSpinEcho, 40);
+  seTimer = setTimeout(loadSimulation, 40);
 }
 
 canvas.addEventListener("mousemove", (e) => {
@@ -219,16 +247,24 @@ canvas.addEventListener("mouseleave", () => {
 
 viewSelect.addEventListener("change", refreshView);
 fieldSelect.addEventListener("change", refreshView);
-trSlider.addEventListener("input", scheduleSpinEcho);
-teSlider.addEventListener("input", scheduleSpinEcho);
+seqSelect.addEventListener("change", () => {
+  syncParamLabels();
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+trSlider.addEventListener("input", scheduleSimulation);
+teSlider.addEventListener("input", scheduleSimulation);
+faSlider.addEventListener("input", scheduleSimulation);
+tiSlider.addEventListener("input", scheduleSimulation);
 
 presetButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
+    seqSelect.value = btn.dataset.seq;
     trSlider.value = btn.dataset.tr;
     teSlider.value = btn.dataset.te;
-    trVal.textContent = `${trSlider.value} ms`;
-    teVal.textContent = `${teSlider.value} ms`;
-    loadSpinEcho();
+    if (btn.dataset.fa) faSlider.value = btn.dataset.fa;
+    if (btn.dataset.ti) tiSlider.value = btn.dataset.ti;
+    syncParamLabels();
+    loadSimulation();
   });
 });
 

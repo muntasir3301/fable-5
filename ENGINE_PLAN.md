@@ -37,7 +37,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
   - `TR=4000, TE=100` -> **T2-weighted** (CSF bright)
   - `TR=3000, TE=15` -> **PD-weighted** (flat parenchymal contrast driven by proton density)
 
-### - [ ] Part 3: Gradient Echo (GRE) & Inversion Recovery (IR) (`signal`)
+### - [x] Part 3: Gradient Echo (GRE) & Inversion Recovery (IR) (`signal`)
 - **Goal:** Support sequence selection with Flip Angle (`FA`) and Inversion Time (`TI`).
 - **Files to add/edit:** `engine/signal.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** Steady-state spoiled GRE weighting (`FA`, `T2*`) and selective tissue nulling in IR (`S = PD * |1 - 2*exp(-TI/T1) + exp(-TR/T1)| * exp(-TE/T2)`, nulling around `TI ≈ 0.693 * T1`).

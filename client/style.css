@@ -2001,6 +2001,10 @@ footer {
   gap: 6px;
 }
 
+.sim-slider-group[hidden] {
+  display: none;
+}
+
 .sim-slider-head {
   display: flex;
   justify-content: space-between;

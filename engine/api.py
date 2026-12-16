@@ -8,11 +8,11 @@ from urllib.parse import parse_qs, urlparse
 
 try:
     from .phantom import create_brain_phantom
-    from .signal import simulate_spin_echo
+    from .signal import simulate_signal
     from .tissues import TISSUE_PROPERTIES, get_tissues
 except ImportError:
     from phantom import create_brain_phantom
-    from signal import simulate_spin_echo
+    from signal import simulate_signal
     from tissues import TISSUE_PROPERTIES, get_tissues
 
 
@@ -63,6 +63,9 @@ class EngineHandler(BaseHTTPRequestHandler):
             }
 
             if parsed.path == "/api/engine/simulate":
+                seq = qs.get("sequence", ["SE"])[0]
+                if seq not in ("SE", "GRE", "IR"):
+                    seq = "SE"
                 try:
                     tr = float(qs.get("TR", ["500"])[0])
                 except ValueError:
@@ -71,11 +74,26 @@ class EngineHandler(BaseHTTPRequestHandler):
                     te = float(qs.get("TE", ["15"])[0])
                 except ValueError:
                     te = 15.0
-                tr = max(50.0, min(10000.0, tr))
+                try:
+                    fa = float(qs.get("FA", ["30"])[0])
+                except ValueError:
+                    fa = 30.0
+                try:
+                    ti = float(qs.get("TI", ["2550"])[0])
+                except ValueError:
+                    ti = 2550.0
+                tr = max(10.0, min(12000.0, tr))
                 te = max(1.0, min(500.0, te))
-                image = simulate_spin_echo(labels, field=field, TR=tr, TE=te)
+                fa = max(1.0, min(180.0, fa))
+                ti = max(10.0, min(5000.0, ti))
+                image = simulate_signal(
+                    labels, sequence=seq, field=field, TR=tr, TE=te, FA=fa, TI=ti
+                )
+                payload["sequence"] = seq
                 payload["TR"] = tr
                 payload["TE"] = te
+                payload["FA"] = fa
+                payload["TI"] = ti
                 payload["signal"] = base64.b64encode(
                     image.astype("<f4").tobytes(order="C")
                 ).decode("ascii")

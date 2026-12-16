@@ -29,13 +29,13 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 2 &bull; Spin Echo Simulator
+          Part 3 &bull; SE / GRE / IR Simulator
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
           Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Adjust TR and TE to see how Spin Echo relaxation creates T1,
-          T2, and Proton Density (PD) contrast from the same brain phantom.
+          viewport. Switch between Spin Echo, Gradient Echo (FA, T2*), and
+          Inversion Recovery (FLAIR / STIR nulling) in real time.
         </p>
       </section>
 
@@ -67,7 +67,7 @@
             <div class="sim-field">
               <label for="view-mode">Display Mode</label>
               <select id="view-mode">
-                <option value="spin_echo" selected>Part 2: Spin Echo (SE)</option>
+                <option value="simulate" selected>Part 2–3: MRI Signal</option>
                 <option value="phantom">Part 1: 2D Brain Phantom</option>
                 <option value="gradient">Part 0: Test Gradient</option>
               </select>
@@ -83,17 +83,28 @@
           </div>
 
           <div class="sim-se-controls" id="se-controls">
+            <div class="sim-field">
+              <label for="seq-select">Sequence</label>
+              <select id="seq-select">
+                <option value="SE" selected>Spin Echo (SE)</option>
+                <option value="GRE">Gradient Echo (GRE)</option>
+                <option value="IR">Inversion Recovery (IR)</option>
+              </select>
+            </div>
             <div class="sim-presets">
-              <button type="button" class="sim-preset-btn" data-tr="500" data-te="15">T1w</button>
-              <button type="button" class="sim-preset-btn" data-tr="4000" data-te="100">T2w</button>
-              <button type="button" class="sim-preset-btn" data-tr="3000" data-te="15">PDw</button>
+              <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="500" data-te="15">T1w</button>
+              <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="4000" data-te="100">T2w</button>
+              <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="3000" data-te="15">PDw</button>
+              <button type="button" class="sim-preset-btn" data-seq="GRE" data-tr="100" data-te="15" data-fa="20">GRE</button>
+              <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="9000" data-te="100" data-ti="2550">FLAIR</button>
+              <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="4000" data-te="40" data-ti="255">STIR</button>
             </div>
             <div class="sim-slider-group">
               <div class="sim-slider-head">
                 <label for="tr-slider">TR (Repetition Time)</label>
                 <strong id="tr-val">500 ms</strong>
               </div>
-              <input id="tr-slider" type="range" min="200" max="5000" step="50" value="500" />
+              <input id="tr-slider" type="range" min="20" max="9000" step="10" value="500" />
             </div>
             <div class="sim-slider-group">
               <div class="sim-slider-head">
@@ -101,6 +112,20 @@
                 <strong id="te-val">15 ms</strong>
               </div>
               <input id="te-slider" type="range" min="5" max="200" step="5" value="15" />
+            </div>
+            <div class="sim-slider-group" id="fa-group" hidden>
+              <div class="sim-slider-head">
+                <label for="fa-slider">Flip Angle (FA)</label>
+                <strong id="fa-val">30&deg;</strong>
+              </div>
+              <input id="fa-slider" type="range" min="5" max="90" step="5" value="30" />
+            </div>
+            <div class="sim-slider-group" id="ti-group" hidden>
+              <div class="sim-slider-head">
+                <label for="ti-slider">TI (Inversion Time)</label>
+                <strong id="ti-val">2550 ms</strong>
+              </div>
+              <input id="ti-slider" type="range" min="50" max="3500" step="5" value="2550" />
             </div>
           </div>
 
