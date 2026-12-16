@@ -1,0 +1,165 @@
+const ENGINE_URL = "http://127.0.0.1:8000";
+const LABEL_SHADES = [0, 70, 145, 205, 245];
+
+const canvas = document.getElementById("mri-canvas");
+const ctx = canvas.getContext("2d");
+const metaEl = document.getElementById("sim-meta");
+const statusEl = document.getElementById("engine-status");
+const viewSelect = document.getElementById("view-mode");
+const fieldSelect = document.getElementById("field-select");
+const tissueFieldLabel = document.getElementById("tissue-field-label");
+const tissueTableBody = document.getElementById("tissue-table-body");
+
+const inspXY = document.getElementById("insp-xy");
+const inspName = document.getElementById("insp-name");
+const inspId = document.getElementById("insp-id");
+const inspT12 = document.getElementById("insp-t12");
+const inspT2Star = document.getElementById("insp-t2star");
+const inspPd = document.getElementById("insp-pd");
+
+let currentLabels = null;
+let currentSize = 256;
+let currentTissues = null;
+
+function renderFloatToCanvas(targetCanvas, values, size) {
+  targetCanvas.width = size;
+  targetCanvas.height = size;
+  const imgData = ctx.createImageData(size, size);
+  const out = imgData.data;
+
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] < min) min = values[i];
+    if (values[i] > max) max = values[i];
+  }
+  const span = max - min || 1;
+
+  for (let i = 0; i < values.length; i++) {
+    const shade = Math.round(((values[i] - min) / span) * 255);
+    const p = i * 4;
+    out[p] = shade;
+    out[p + 1] = shade;
+    out[p + 2] = shade;
+    out[p + 3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function renderTestGradient() {
+  const size = 256;
+  const buf = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      buf[y * size + x] = x + y;
+    }
+  }
+  currentLabels = null;
+  currentSize = size;
+  renderFloatToCanvas(canvas, buf, size);
+  metaEl.textContent = `PART 0 • TEST GRADIENT • ${size}×${size}`;
+  resetInspector("Gradient test mode");
+}
+
+function decodeBase64Uint8(b64) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    arr[i] = bin.charCodeAt(i);
+  }
+  return arr;
+}
+
+function renderTissueTable(tissues, field) {
+  tissueFieldLabel.textContent = field;
+  tissueTableBody.innerHTML = Object.keys(tissues)
+    .sort((a, b) => Number(a) - Number(b))
+    .map((key) => {
+      const t = tissues[key];
+      return `<tr>
+        <td>${key}</td>
+        <td>${t.name}</td>
+        <td>${t.T1}</td>
+        <td>${t.T2}</td>
+        <td>${t.PD.toFixed(2)}</td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function resetInspector(labelText) {
+  inspXY.textContent = "--";
+  inspName.textContent = labelText;
+  inspId.textContent = "--";
+  inspT12.textContent = "--";
+  inspT2Star.textContent = "--";
+  inspPd.textContent = "--";
+}
+
+async function loadPhantom() {
+  const field = fieldSelect.value;
+  statusEl.className = "sim-status";
+  statusEl.textContent = "Loading phantom from Python engine...";
+
+  try {
+    const res = await fetch(`${ENGINE_URL}/api/engine/phantom?size=256&field=${encodeURIComponent(field)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    currentSize = data.size;
+    currentTissues = data.tissues;
+    currentLabels = decodeBase64Uint8(data.labels);
+
+    const shades = new Float32Array(currentLabels.length);
+    for (let i = 0; i < currentLabels.length; i++) {
+      shades[i] = LABEL_SHADES[currentLabels[i]] ?? 0;
+    }
+
+    renderFloatToCanvas(canvas, shades, currentSize);
+    renderTissueTable(currentTissues, data.field);
+    metaEl.textContent = `${data.field} • PHANTOM LABELS • ${currentSize}×${currentSize}`;
+    statusEl.className = "sim-status is-online";
+    statusEl.textContent = `Python engine connected (${ENGINE_URL})`;
+    resetInspector("Hover canvas");
+  } catch (err) {
+    statusEl.className = "sim-status is-offline";
+    statusEl.textContent = "Python engine offline — run: python engine/api.py";
+    renderTestGradient();
+  }
+}
+
+function refreshView() {
+  if (viewSelect.value === "gradient") {
+    renderTestGradient();
+  } else {
+    loadPhantom();
+  }
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  if (!currentLabels || !currentTissues) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientX - rect.left) / rect.width) * currentSize)));
+  const y = Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientY - rect.top) / rect.height) * currentSize)));
+  const label = currentLabels[y * currentSize + x];
+  const info = currentTissues[String(label)];
+  if (!info) return;
+
+  inspXY.textContent = `(${x}, ${y})`;
+  inspName.textContent = info.name;
+  inspId.textContent = String(label);
+  inspT12.textContent = `${info.T1} / ${info.T2} ms`;
+  inspT2Star.textContent = `${info.T2_star} ms`;
+  inspPd.textContent = info.PD.toFixed(2);
+});
+
+canvas.addEventListener("mouseleave", () => {
+  resetInspector(currentLabels ? "Hover canvas" : "Gradient test mode");
+});
+
+viewSelect.addEventListener("change", refreshView);
+fieldSelect.addEventListener("change", () => {
+  if (viewSelect.value === "phantom") loadPhantom();
+});
+
+refreshView();

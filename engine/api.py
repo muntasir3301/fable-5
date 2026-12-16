@@ -1,0 +1,83 @@
+"""Zero-dependency local HTTP bridge for the Python MRI physics engine."""
+
+import base64
+import json
+import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+try:
+    from .phantom import create_brain_phantom
+    from .tissues import TISSUE_PROPERTIES, get_tissues
+except ImportError:
+    from phantom import create_brain_phantom
+    from tissues import TISSUE_PROPERTIES, get_tissues
+
+
+class EngineHandler(BaseHTTPRequestHandler):
+    """Handle JSON + binary-base64 requests from the Fable-5 client."""
+
+    def _send_json(self, status: int, data: dict) -> None:
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/engine/health":
+            self._send_json(200, {"status": "ok", "engine": "fable-5-python"})
+            return
+
+        if parsed.path == "/api/engine/phantom":
+            qs = parse_qs(parsed.query)
+            try:
+                raw_size = int(qs.get("size", ["256"])[0])
+            except ValueError:
+                raw_size = 256
+            size = max(64, min(512, raw_size))
+            req_field = qs.get("field", ["3T"])[0]
+            field = req_field if req_field in TISSUE_PROPERTIES else "3T"
+
+            labels = create_brain_phantom(size)
+            tissues = get_tissues(field)
+            encoded = base64.b64encode(labels.tobytes(order="C")).decode("ascii")
+            self._send_json(200, {
+                "size": size,
+                "field": field,
+                "tissues": {str(k): v for k, v in tissues.items()},
+                "labels": encoded,
+            })
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+def create_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
+    """Create the HTTP server instance (useful for both CLI and tests)."""
+    return ThreadingHTTPServer((host, port), EngineHandler)
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("ENGINE_PORT", "8000"))
+    server = create_server("127.0.0.1", port)
+    print(f"Fable-5 Python MRI engine running at http://127.0.0.1:{port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.server_close()

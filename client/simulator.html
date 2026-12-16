@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fable-5 — MRI Physics Simulator</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="header-container">
+        <a href="index.html" class="logo">
+          <img src="img/logo.svg" alt="Fable-5 Logo" class="header-logo" />
+          <span>Fable</span>-5
+        </a>
+        <nav aria-label="Primary">
+          <a href="index.html">Home</a>
+          <a href="simulator.html" class="active">Simulator</a>
+          <a href="courses.html">Courses</a>
+          <a href="quiz.html">Quiz</a>
+          <a href="reference.html">Reference</a>
+          <a href="login.html">Login</a>
+          <a href="register.html">Register</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero sim-hero">
+        <span class="hero-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Part 0 &amp; Part 1 &bull; Canvas + Brain Phantom
+        </span>
+        <h1>MRI Physics Simulator</h1>
+        <p class="lead">
+          Pure Python + NumPy physics engine paired with a live HTML Canvas
+          viewport. Inspect how tissue label maps store T1, T2, T2*, and proton
+          density (PD) before any pulse sequence runs.
+        </p>
+      </section>
+
+      <section class="sim-layout">
+        <div class="scan-viewport">
+          <div class="viewport-bar">
+            <span class="viewport-label">MRI SIMULATOR VIEWPORT</span>
+            <span class="viewport-params" id="sim-meta">3T &bull; PHANTOM LABELS &bull; 256&times;256</span>
+          </div>
+          <div class="sim-canvas-wrap">
+            <canvas
+              id="mri-canvas"
+              width="256"
+              height="256"
+              class="sim-canvas"
+            ></canvas>
+          </div>
+          <div class="image-caption" id="sim-caption">
+            Hover over the brain to inspect tissue T1 / T2 / PD values.
+          </div>
+        </div>
+
+        <aside class="panel-box sim-panel">
+          <div class="sim-status" id="engine-status">
+            Checking Python engine at http://127.0.0.1:8000...
+          </div>
+
+          <div class="sim-controls">
+            <div class="sim-field">
+              <label for="view-mode">Display Mode</label>
+              <select id="view-mode">
+                <option value="phantom">Part 1: 2D Brain Phantom</option>
+                <option value="gradient">Part 0: Test Gradient</option>
+              </select>
+            </div>
+
+            <div class="sim-field">
+              <label for="field-select">Field Strength</label>
+              <select id="field-select">
+                <option value="3T" selected>3.0 T</option>
+                <option value="1.5T">1.5 T</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sim-section">
+            <h2>Pixel Inspector</h2>
+            <div class="sim-inspector-grid" id="pixel-inspector">
+              <div class="sim-kv">
+                <span>Coords</span>
+                <strong id="insp-xy">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>Tissue</span>
+                <strong id="insp-name">Hover canvas</strong>
+              </div>
+              <div class="sim-kv">
+                <span>Label ID</span>
+                <strong id="insp-id">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>T1 / T2</span>
+                <strong id="insp-t12">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>T2*</span>
+                <strong id="insp-t2star">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>PD</span>
+                <strong id="insp-pd">--</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-section">
+            <h2>Tissue Table (<span id="tissue-field-label">3T</span>)</h2>
+            <div class="sim-table-wrap">
+              <table class="sim-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tissue</th>
+                    <th>T1 (ms)</th>
+                    <th>T2 (ms)</th>
+                    <th>PD</th>
+                  </tr>
+                </thead>
+                <tbody id="tissue-table-body">
+                  <tr>
+                    <td colspan="5">Waiting for Python engine...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <p>&copy; 2026 Fable-5 Project &bull; Interactive MRI Physics Learning Platform</p>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="simulator.html">Simulator</a>
+          <a href="courses.html">Courses</a>
+          <a href="quiz.html">Quiz</a>
+          <a href="reference.html">Reference</a>
+          <a href="login.html">Login</a>
+          <a href="register.html">Register</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="simulator.js"></script>
+  </body>
+</html>
