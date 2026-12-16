@@ -47,7 +47,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
   - Switch to **IR** with `TI ≈ 170–220 ms` -> Fat turns black (**STIR**).
   - Switch to **GRE** and sweep `Flip Angle` (5°–90°) to observe T1 contrast change.
 
-### - [ ] Part 4: Live Signal Curves & Metrics (`curves` + `metrics`)
+### - [x] Part 4: Live Signal Curves & Metrics (`curves` + `metrics`)
 - **Goal:** Plot live tissue signal curves in JS alongside calculated `Scan Time` and relative `SNR` from Python.
 - **Files to add/edit:** `engine/metrics.py`, `engine/api.py`, second `<canvas>` in `client/simulator.html`, curve renderer in `client/simulator.js`.
 - **What you learn:** Contrast between two tissues equals the vertical gap between their recovery/decay curves at the active `TR`/`TE`.

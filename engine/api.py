@@ -7,10 +7,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 try:
+    from .metrics import calculate_metrics
     from .phantom import create_brain_phantom
     from .signal import simulate_signal
     from .tissues import TISSUE_PROPERTIES, get_tissues
 except ImportError:
+    from metrics import calculate_metrics
     from phantom import create_brain_phantom
     from signal import simulate_signal
     from tissues import TISSUE_PROPERTIES, get_tissues
@@ -97,6 +99,9 @@ class EngineHandler(BaseHTTPRequestHandler):
                 payload["signal"] = base64.b64encode(
                     image.astype("<f4").tobytes(order="C")
                 ).decode("ascii")
+                payload["metrics"] = calculate_metrics(
+                    image, labels, tr, phase_encodes=size
+                )
 
             self._send_json(200, payload)
             return

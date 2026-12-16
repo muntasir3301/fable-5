@@ -3,6 +3,14 @@ const LABEL_SHADES = [0, 70, 145, 205, 245];
 
 const canvas = document.getElementById("mri-canvas");
 const ctx = canvas.getContext("2d");
+const curveCard = document.getElementById("curve-card");
+const curveCanvas = document.getElementById("curve-canvas");
+const curveCtx = curveCanvas.getContext("2d");
+const curveAxis = document.getElementById("curve-axis");
+const curveMeta = document.getElementById("curve-meta");
+const metricTime = document.getElementById("metric-time");
+const metricContrast = document.getElementById("metric-contrast");
+const metricSnr = document.getElementById("metric-snr");
 const metaEl = document.getElementById("sim-meta");
 const statusEl = document.getElementById("engine-status");
 const viewSelect = document.getElementById("view-mode");
@@ -118,6 +126,164 @@ function resetInspector(labelText) {
   inspSig.textContent = "--";
 }
 
+function formatScanTime(sec) {
+  if (sec < 60) return `${sec.toFixed(1)} s`;
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return `${m}m ${String(s).padStart(2, "0")}s`;
+}
+
+function renderMetrics(m) {
+  if (!m) {
+    metricTime.textContent = "--";
+    metricContrast.textContent = "--";
+    metricSnr.textContent = "--";
+    return;
+  }
+  metricTime.textContent = formatScanTime(m.scan_time_sec);
+  metricContrast.textContent = m.wm_gm_contrast.toFixed(3);
+  metricSnr.textContent = m.rel_snr.toFixed(1);
+}
+
+function evalTissueSignal(t, seq, tr, te, fa, ti) {
+  if (seq === "GRE") {
+    const a = (fa * Math.PI) / 180;
+    const e1 = Math.exp(-tr / t.T1);
+    const denom = 1 - Math.cos(a) * e1;
+    if (Math.abs(denom) < 1e-12) return 0;
+    return ((t.PD * Math.sin(a) * (1 - e1)) / denom) * Math.exp(-te / t.T2_star);
+  }
+  if (seq === "IR") {
+    return t.PD * Math.abs(1 - 2 * Math.exp(-ti / t.T1) + Math.exp(-tr / t.T1)) * Math.exp(-te / t.T2);
+  }
+  return t.PD * (1 - Math.exp(-tr / t.T1)) * Math.exp(-te / t.T2);
+}
+
+function drawSignalCurve() {
+  if (!currentTissues || viewSelect.value !== "simulate") return;
+
+  const seq = seqSelect.value;
+  const tr = Number(trSlider.value);
+  const te = Number(teSlider.value);
+  const fa = Number(faSlider.value);
+  const ti = Number(tiSlider.value);
+
+  let xMin = 5;
+  let xMax = 200;
+  let activeX = te;
+  let unit = "ms";
+
+  if (seq === "GRE") {
+    xMin = 5;
+    xMax = 90;
+    activeX = fa;
+    unit = "°";
+    curveAxis.hidden = true;
+    curveMeta.hidden = false;
+    curveMeta.textContent = "Signal vs Flip Angle";
+  } else if (seq === "IR") {
+    xMin = 50;
+    xMax = 3500;
+    activeX = ti;
+    curveAxis.hidden = true;
+    curveMeta.hidden = false;
+    curveMeta.textContent = "Signal vs TI";
+  } else if (curveAxis.value === "tr") {
+    xMin = 20;
+    xMax = 5000;
+    activeX = tr;
+    curveAxis.hidden = false;
+    curveMeta.hidden = true;
+  } else {
+    curveAxis.hidden = false;
+    curveMeta.hidden = true;
+  }
+
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue("--bg-viewport").trim();
+  const grid = cs.getPropertyValue("--border-subtle").trim();
+  const muted = cs.getPropertyValue("--text-muted").trim();
+  const cWm = cs.getPropertyValue("--text-primary").trim();
+  const cGm = cs.getPropertyValue("--accent-cyan").trim();
+  const cCsf = cs.getPropertyValue("--text-secondary").trim();
+  const cMark = cs.getPropertyValue("--accent-indigo").trim();
+
+  const w = curveCanvas.width;
+  const h = curveCanvas.height;
+  const pad = { left: 36, right: 16, top: 24, bottom: 26 };
+  const pw = w - pad.left - pad.right;
+  const ph = h - pad.top - pad.bottom;
+
+  curveCtx.fillStyle = bg;
+  curveCtx.fillRect(0, 0, w, h);
+
+  curveCtx.strokeStyle = grid;
+  curveCtx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (ph * i) / 4;
+    curveCtx.beginPath();
+    curveCtx.moveTo(pad.left, y);
+    curveCtx.lineTo(w - pad.right, y);
+    curveCtx.stroke();
+  }
+
+  const curves = [
+    { id: "3", name: "WM", color: cWm, dash: [] },
+    { id: "2", name: "GM", color: cGm, dash: [] },
+    { id: "1", name: "CSF", color: cCsf, dash: [5, 4] },
+  ];
+
+  const steps = 100;
+  for (const item of curves) {
+    const tissue = currentTissues[item.id];
+    if (!tissue) continue;
+    curveCtx.strokeStyle = item.color;
+    curveCtx.lineWidth = 2;
+    curveCtx.setLineDash(item.dash);
+    curveCtx.beginPath();
+
+    for (let i = 0; i <= steps; i++) {
+      const xVal = xMin + ((xMax - xMin) * i) / steps;
+      const pTr = seq === "SE" && curveAxis.value === "tr" ? xVal : tr;
+      const pTe = seq === "SE" && curveAxis.value === "te" ? xVal : te;
+      const pFa = seq === "GRE" ? xVal : fa;
+      const pTi = seq === "IR" ? xVal : ti;
+      const sig = Math.min(1, Math.max(0, evalTissueSignal(tissue, seq, pTr, pTe, pFa, pTi)));
+      const px = pad.left + (pw * i) / steps;
+      const py = pad.top + ph * (1 - sig);
+      if (i === 0) curveCtx.moveTo(px, py);
+      else curveCtx.lineTo(px, py);
+    }
+    curveCtx.stroke();
+  }
+  curveCtx.setLineDash([]);
+
+  const markX = pad.left + ((activeX - xMin) / (xMax - xMin)) * pw;
+  curveCtx.strokeStyle = cMark;
+  curveCtx.lineWidth = 1.5;
+  curveCtx.setLineDash([4, 3]);
+  curveCtx.beginPath();
+  curveCtx.moveTo(markX, pad.top);
+  curveCtx.lineTo(markX, pad.top + ph);
+  curveCtx.stroke();
+  curveCtx.setLineDash([]);
+
+  curveCtx.fillStyle = muted;
+  curveCtx.font = "11px monospace";
+  curveCtx.fillText("1.0", 8, pad.top + 4);
+  curveCtx.fillText("0.0", 8, pad.top + ph);
+  curveCtx.fillText(`${xMin} ${unit}`, pad.left, h - 7);
+  const maxTxt = `${xMax} ${unit}`;
+  curveCtx.fillText(maxTxt, w - pad.right - curveCtx.measureText(maxTxt).width, h - 7);
+
+  let lx = pad.left;
+  for (const item of curves) {
+    curveCtx.fillStyle = item.color;
+    curveCtx.fillText(item.name, lx, 14);
+    lx += 36;
+  }
+}
+
 function syncParamLabels() {
   const seq = seqSelect.value;
   trVal.textContent = `${trSlider.value} ms`;
@@ -151,6 +317,8 @@ async function loadSimulation() {
 
     renderFloatToCanvas(canvas, currentSignal, currentSize);
     renderTissueTable(currentTissues, data.field);
+    renderMetrics(data.metrics);
+    drawSignalCurve();
 
     if (data.sequence === "GRE") {
       metaEl.textContent = `${data.field} • GRE • TR ${data.TR} • TE ${data.TE} • FA ${data.FA}°`;
@@ -204,9 +372,12 @@ async function loadPhantom() {
 }
 
 function refreshView() {
-  seControls.hidden = viewSelect.value !== "simulate";
+  const isSim = viewSelect.value === "simulate";
+  seControls.hidden = !isSim;
+  curveCard.hidden = !isSim;
+  if (!isSim) renderMetrics(null);
   syncParamLabels();
-  if (viewSelect.value === "simulate") {
+  if (isSim) {
     loadSimulation();
   } else if (viewSelect.value === "gradient") {
     renderTestGradient();
@@ -218,6 +389,7 @@ function refreshView() {
 function scheduleSimulation() {
   syncParamLabels();
   if (viewSelect.value !== "simulate") return;
+  drawSignalCurve();
   clearTimeout(seTimer);
   seTimer = setTimeout(loadSimulation, 40);
 }
@@ -247,6 +419,7 @@ canvas.addEventListener("mouseleave", () => {
 
 viewSelect.addEventListener("change", refreshView);
 fieldSelect.addEventListener("change", refreshView);
+curveAxis.addEventListener("change", drawSignalCurve);
 seqSelect.addEventListener("change", () => {
   syncParamLabels();
   if (viewSelect.value === "simulate") loadSimulation();

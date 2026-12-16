@@ -29,32 +29,65 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 3 &bull; SE / GRE / IR Simulator
+          Part 4 &bull; Curves &amp; Metrics
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
           Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Switch between Spin Echo, Gradient Echo (FA, T2*), and
-          Inversion Recovery (FLAIR / STIR nulling) in real time.
+          viewport. Watch how WM, GM, and CSF signal curves explain contrast,
+          nulling, scan time, and SNR in real time.
         </p>
       </section>
 
       <section class="sim-layout">
-        <div class="scan-viewport">
-          <div class="viewport-bar">
-            <span class="viewport-label">MRI SIMULATOR VIEWPORT</span>
-            <span class="viewport-params" id="sim-meta">3T &bull; PHANTOM LABELS &bull; 256&times;256</span>
+        <div class="sim-left">
+          <div class="scan-viewport">
+            <div class="viewport-bar">
+              <span class="viewport-label">MRI SIMULATOR VIEWPORT</span>
+              <span class="viewport-params" id="sim-meta">3T &bull; PHANTOM LABELS &bull; 256&times;256</span>
+            </div>
+            <div class="sim-canvas-wrap">
+              <canvas
+                id="mri-canvas"
+                width="256"
+                height="256"
+                class="sim-canvas"
+              ></canvas>
+            </div>
+            <div class="image-caption" id="sim-caption">
+              Hover over the brain to inspect tissue T1 / T2 / PD values.
+            </div>
           </div>
-          <div class="sim-canvas-wrap">
+
+          <div class="scan-viewport sim-curve-card" id="curve-card">
+            <div class="viewport-bar">
+              <span class="viewport-label">LIVE SIGNAL CURVE</span>
+              <select id="curve-axis" class="sim-curve-select" aria-label="Curve axis">
+                <option value="te" selected>Signal vs TE (T2)</option>
+                <option value="tr">Signal vs TR (T1)</option>
+              </select>
+              <span class="viewport-params" id="curve-meta" hidden></span>
+            </div>
             <canvas
-              id="mri-canvas"
-              width="256"
-              height="256"
-              class="sim-canvas"
+              id="curve-canvas"
+              width="480"
+              height="190"
+              class="sim-curve-canvas"
             ></canvas>
-          </div>
-          <div class="image-caption" id="sim-caption">
-            Hover over the brain to inspect tissue T1 / T2 / PD values.
+            <div class="sim-metrics-row">
+              <div class="sim-kv">
+                <span>Scan Time</span>
+                <strong id="metric-time">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>WM&ndash;GM Contrast</span>
+                <strong id="metric-contrast">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>Relative SNR</span>
+                <strong id="metric-snr">--</strong>
+              </div>
+            </div>
           </div>
         </div>
 
