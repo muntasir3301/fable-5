@@ -2,7 +2,9 @@ const ENGINE_URL = "http://127.0.0.1:8000";
 const LABEL_SHADES = [0, 70, 145, 205, 245];
 
 const canvas = document.getElementById("mri-canvas");
-const ctx = canvas.getContext("2d");
+const kspaceCard = document.getElementById("kspace-card");
+const kspaceCanvas = document.getElementById("kspace-canvas");
+const kspaceMeta = document.getElementById("kspace-meta");
 const curveCard = document.getElementById("curve-card");
 const curveCanvas = document.getElementById("curve-canvas");
 const curveCtx = curveCanvas.getContext("2d");
@@ -28,6 +30,14 @@ const teVal = document.getElementById("te-val");
 const faVal = document.getElementById("fa-val");
 const tiVal = document.getElementById("ti-val");
 const presetButtons = document.querySelectorAll(".sim-preset-btn");
+const matrixSelect = document.getElementById("matrix-select");
+const kmaskSelect = document.getElementById("kmask-select");
+const kfilterSelect = document.getElementById("kfilter-select");
+const nexSelect = document.getElementById("nex-select");
+const noiseSlider = document.getElementById("noise-slider");
+const fovSlider = document.getElementById("fov-slider");
+const noiseVal = document.getElementById("noise-val");
+const fovVal = document.getElementById("fov-val");
 const tissueFieldLabel = document.getElementById("tissue-field-label");
 const tissueTableBody = document.getElementById("tissue-table-body");
 
@@ -48,7 +58,8 @@ let seTimer = null;
 function renderFloatToCanvas(targetCanvas, values, size) {
   targetCanvas.width = size;
   targetCanvas.height = size;
-  const imgData = ctx.createImageData(size, size);
+  const targetCtx = targetCanvas.getContext("2d");
+  const imgData = targetCtx.createImageData(size, size);
   const out = imgData.data;
 
   let min = Infinity;
@@ -67,7 +78,7 @@ function renderFloatToCanvas(targetCanvas, values, size) {
     out[p + 2] = shade;
     out[p + 3] = 255;
   }
-  ctx.putImageData(imgData, 0, 0);
+  targetCtx.putImageData(imgData, 0, 0);
 }
 
 function renderTestGradient() {
@@ -290,6 +301,8 @@ function syncParamLabels() {
   teVal.textContent = `${teSlider.value} ms`;
   faVal.textContent = `${faSlider.value}°`;
   tiVal.textContent = `${tiSlider.value} ms`;
+  noiseVal.textContent = Number(noiseSlider.value) === 0 ? "0 (Off)" : noiseSlider.value;
+  fovVal.textContent = `${fovSlider.value}%`;
   faGroup.hidden = seq !== "GRE";
   tiGroup.hidden = seq !== "IR";
 }
@@ -301,11 +314,17 @@ async function loadSimulation() {
   const te = teSlider.value;
   const fa = faSlider.value;
   const ti = tiSlider.value;
+  const matrix = matrixSelect.value;
+  const kmask = kmaskSelect.value;
+  const kfilter = kfilterSelect.value;
+  const nex = nexSelect.value;
+  const noise = noiseSlider.value;
+  const fov = fovSlider.value;
   statusEl.className = "sim-status";
   statusEl.textContent = `Simulating ${seq} on Python engine...`;
 
   try {
-    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}`;
+    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -316,6 +335,11 @@ async function loadSimulation() {
     currentSignal = decodeBase64Float32(data.signal);
 
     renderFloatToCanvas(canvas, currentSignal, currentSize);
+    if (data.kspace) {
+      renderFloatToCanvas(kspaceCanvas, decodeBase64Float32(data.kspace), currentSize);
+      const maskTag = data.kmask !== "full" ? ` • ${data.kmask.toUpperCase()}` : "";
+      kspaceMeta.textContent = `LOG |K| • ${data.matrix}×${data.matrix}${maskTag}`;
+    }
     renderTissueTable(currentTissues, data.field);
     renderMetrics(data.metrics);
     drawSignalCurve();
@@ -374,6 +398,7 @@ async function loadPhantom() {
 function refreshView() {
   const isSim = viewSelect.value === "simulate";
   seControls.hidden = !isSim;
+  kspaceCard.hidden = !isSim;
   curveCard.hidden = !isSim;
   if (!isSim) renderMetrics(null);
   syncParamLabels();
@@ -419,6 +444,18 @@ canvas.addEventListener("mouseleave", () => {
 
 viewSelect.addEventListener("change", refreshView);
 fieldSelect.addEventListener("change", refreshView);
+matrixSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+kmaskSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+kfilterSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+nexSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
 curveAxis.addEventListener("change", drawSignalCurve);
 seqSelect.addEventListener("change", () => {
   syncParamLabels();
@@ -428,6 +465,8 @@ trSlider.addEventListener("input", scheduleSimulation);
 teSlider.addEventListener("input", scheduleSimulation);
 faSlider.addEventListener("input", scheduleSimulation);
 tiSlider.addEventListener("input", scheduleSimulation);
+noiseSlider.addEventListener("input", scheduleSimulation);
+fovSlider.addEventListener("input", scheduleSimulation);
 
 presetButtons.forEach((btn) => {
   btn.addEventListener("click", () => {

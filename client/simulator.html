@@ -29,33 +29,53 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 4 &bull; Curves &amp; Metrics
+          Part 6 &bull; Noise, NEX &amp; FOV
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
           Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Watch how WM, GM, and CSF signal curves explain contrast,
-          nulling, scan time, and SNR in real time.
+          viewport. Explore SNR trade-offs with Rician noise and NEX averaging,
+          and see phase-encode wraparound aliasing when FOV shrinks.
         </p>
       </section>
 
       <section class="sim-layout">
         <div class="sim-left">
-          <div class="scan-viewport">
-            <div class="viewport-bar">
-              <span class="viewport-label">MRI SIMULATOR VIEWPORT</span>
-              <span class="viewport-params" id="sim-meta">3T &bull; PHANTOM LABELS &bull; 256&times;256</span>
+          <div class="sim-viewports-grid">
+            <div class="scan-viewport">
+              <div class="viewport-bar">
+                <span class="viewport-label">MRI SIMULATOR VIEWPORT</span>
+                <span class="viewport-params" id="sim-meta">3T &bull; PHANTOM LABELS &bull; 256&times;256</span>
+              </div>
+              <div class="sim-canvas-wrap">
+                <canvas
+                  id="mri-canvas"
+                  width="256"
+                  height="256"
+                  class="sim-canvas"
+                ></canvas>
+              </div>
+              <div class="image-caption" id="sim-caption">
+                Hover over the brain to inspect tissue T1 / T2 / PD values.
+              </div>
             </div>
-            <div class="sim-canvas-wrap">
-              <canvas
-                id="mri-canvas"
-                width="256"
-                height="256"
-                class="sim-canvas"
-              ></canvas>
-            </div>
-            <div class="image-caption" id="sim-caption">
-              Hover over the brain to inspect tissue T1 / T2 / PD values.
+
+            <div class="scan-viewport sim-kspace-card" id="kspace-card">
+              <div class="viewport-bar">
+                <span class="viewport-label">2D K-SPACE</span>
+                <span class="viewport-params" id="kspace-meta">LOG |K| &bull; 256&times;256</span>
+              </div>
+              <div class="sim-canvas-wrap">
+                <canvas
+                  id="kspace-canvas"
+                  width="256"
+                  height="256"
+                  class="sim-canvas"
+                ></canvas>
+              </div>
+              <div class="image-caption">
+                Center = image contrast &bull; Outer = sharp edges.
+              </div>
             </div>
           </div>
 
@@ -159,6 +179,53 @@
                 <strong id="ti-val">2550 ms</strong>
               </div>
               <input id="ti-slider" type="range" min="50" max="3500" step="5" value="2550" />
+            </div>
+            <div class="sim-controls">
+              <div class="sim-field">
+                <label for="matrix-select">Matrix Size</label>
+                <select id="matrix-select">
+                  <option value="256" selected>256&times;256</option>
+                  <option value="128">128&times;128</option>
+                  <option value="64">64&times;64</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="kmask-select">k-space Mask</label>
+                <select id="kmask-select">
+                  <option value="full" selected>Full k-space</option>
+                  <option value="center">Center Only</option>
+                  <option value="outer">Outer Only</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="kfilter-select">Apodisation</label>
+                <select id="kfilter-select">
+                  <option value="none" selected>No Filter</option>
+                  <option value="hamming">Hamming</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="nex-select">Averages (NEX)</label>
+                <select id="nex-select">
+                  <option value="1" selected>1 NEX</option>
+                  <option value="2">2 NEX</option>
+                  <option value="4">4 NEX</option>
+                </select>
+              </div>
+            </div>
+            <div class="sim-slider-group">
+              <div class="sim-slider-head">
+                <label for="noise-slider">Rician Noise</label>
+                <strong id="noise-val">0 (Off)</strong>
+              </div>
+              <input id="noise-slider" type="range" min="0" max="20" step="1" value="0" />
+            </div>
+            <div class="sim-slider-group">
+              <div class="sim-slider-head">
+                <label for="fov-slider">FOV (Wraparound)</label>
+                <strong id="fov-val">100%</strong>
+              </div>
+              <input id="fov-slider" type="range" min="50" max="100" step="5" value="100" />
             </div>
           </div>
 

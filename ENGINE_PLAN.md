@@ -54,7 +54,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/signal_engine.py` (`calculate_snr`, `calculate_scan_time`), `src/app_curves.py`
 - **Verify visually:** Dragging `TR` or `TE` moves a vertical marker across the WM/GM/CSF curves and updates `Scan Time` and relative `SNR` in real time.
 
-### - [ ] Part 5: 2D k-space Pipeline (`kspace`)
+### - [x] Part 5: 2D k-space Pipeline (`kspace`)
 - **Goal:** Transform the signal image into spatial frequencies using `np.fft` and reconstruct it back.
 - **Files to add/edit:** `engine/kspace.py`, `engine/api.py`, k-space `<canvas>` in `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** MRI scanners acquire frequency-domain k-space, not direct images: `Image -> 2D FFT -> Matrix Crop / Zero-Fill / Hamming Filter -> 2D IFFT -> Magnitude Image`.
@@ -64,7 +64,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
   - Lower `Matrix Size` (`64 / 128 / 256`) to see blurring and Gibbs ringing.
   - Toggle center-only vs outer-only k-space masks to see contrast (center) vs edges (outer).
 
-### - [ ] Part 6: Noise & Acquisition Trade-offs (`noise` — Rician, NEX, FOV)
+### - [x] Part 6: Noise & Acquisition Trade-offs (`noise` — Rician, NEX, FOV)
 - **Goal:** Add realistic k-space noise, signal averaging (`NEX`), and field-of-view (`FOV`) aliasing.
 - **Files to add/edit:** `engine/kspace.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** Why magnitude MRI noise follows a Rician distribution (from complex Gaussian k-space noise), why `NEX` improves SNR by `sqrt(NEX)` at the cost of scan time, and how undersized `FOV` causes wraparound.

@@ -7,11 +7,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 try:
+    from .kspace import crop_fov_labels, simulate_kspace
     from .metrics import calculate_metrics
     from .phantom import create_brain_phantom
     from .signal import simulate_signal
     from .tissues import TISSUE_PROPERTIES, get_tissues
 except ImportError:
+    from kspace import crop_fov_labels, simulate_kspace
     from metrics import calculate_metrics
     from phantom import create_brain_phantom
     from signal import simulate_signal
@@ -84,23 +86,73 @@ class EngineHandler(BaseHTTPRequestHandler):
                     ti = float(qs.get("TI", ["2550"])[0])
                 except ValueError:
                     ti = 2550.0
+                try:
+                    matrix = int(qs.get("matrix", [str(size)])[0])
+                except ValueError:
+                    matrix = size
+                kfilter = qs.get("kfilter", ["none"])[0]
+                if kfilter not in ("none", "hamming"):
+                    kfilter = "none"
+                kmask = qs.get("kmask", ["full"])[0]
+                if kmask not in ("full", "center", "outer"):
+                    kmask = "full"
+                try:
+                    nex = int(qs.get("nex", ["1"])[0])
+                except ValueError:
+                    nex = 1
+                try:
+                    noise = float(qs.get("noise", ["0"])[0])
+                except ValueError:
+                    noise = 0.0
+                try:
+                    fov = int(qs.get("fov", ["100"])[0])
+                except ValueError:
+                    fov = 100
+
                 tr = max(10.0, min(12000.0, tr))
                 te = max(1.0, min(500.0, te))
                 fa = max(1.0, min(180.0, fa))
                 ti = max(10.0, min(5000.0, ti))
+                matrix = max(32, min(size, matrix))
+                nex = max(1, min(8, nex))
+                noise = max(0.0, min(30.0, noise))
+                fov = max(50, min(100, fov))
+
                 image = simulate_signal(
                     labels, sequence=seq, field=field, TR=tr, TE=te, FA=fa, TI=ti
                 )
+                recon, k_vis = simulate_kspace(
+                    image,
+                    matrix_size=matrix,
+                    filter_type=kfilter,
+                    mask_mode=kmask,
+                    noise_level=noise,
+                    nex=nex,
+                    fov_pct=fov,
+                )
+                view_labels = crop_fov_labels(labels, fov)
+                payload["labels"] = base64.b64encode(
+                    view_labels.tobytes(order="C")
+                ).decode("ascii")
                 payload["sequence"] = seq
                 payload["TR"] = tr
                 payload["TE"] = te
                 payload["FA"] = fa
                 payload["TI"] = ti
+                payload["matrix"] = matrix
+                payload["kfilter"] = kfilter
+                payload["kmask"] = kmask
+                payload["nex"] = nex
+                payload["noise"] = noise
+                payload["fov"] = fov
                 payload["signal"] = base64.b64encode(
-                    image.astype("<f4").tobytes(order="C")
+                    recon.astype("<f4").tobytes(order="C")
+                ).decode("ascii")
+                payload["kspace"] = base64.b64encode(
+                    k_vis.astype("<f4").tobytes(order="C")
                 ).decode("ascii")
                 payload["metrics"] = calculate_metrics(
-                    image, labels, tr, phase_encodes=size
+                    recon, view_labels, tr, phase_encodes=matrix, NEX=nex
                 )
 
             self._send_json(200, payload)

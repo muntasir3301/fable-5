@@ -1893,6 +1893,17 @@ footer {
   min-width: 0;
 }
 
+.sim-viewports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.sim-viewports-grid > * {
+  min-width: 0;
+}
+
+.sim-kspace-card[hidden],
 .sim-curve-card[hidden],
 .sim-curve-select[hidden],
 #curve-meta[hidden] {
