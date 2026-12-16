@@ -1963,6 +1963,63 @@ footer {
   font-size: 14px;
 }
 
+.sim-se-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.sim-se-controls[hidden] {
+  display: none;
+}
+
+.sim-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sim-preset-btn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-viewport);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition);
+}
+
+.sim-preset-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--accent-cyan);
+}
+
+.sim-slider-group {
+  display: grid;
+  gap: 6px;
+}
+
+.sim-slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.sim-slider-head strong {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+}
+
+.sim-slider-group input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
 .sim-section {
   min-width: 0;
 }

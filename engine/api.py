@@ -8,9 +8,11 @@ from urllib.parse import parse_qs, urlparse
 
 try:
     from .phantom import create_brain_phantom
+    from .signal import simulate_spin_echo
     from .tissues import TISSUE_PROPERTIES, get_tissues
 except ImportError:
     from phantom import create_brain_phantom
+    from signal import simulate_spin_echo
     from tissues import TISSUE_PROPERTIES, get_tissues
 
 
@@ -41,7 +43,7 @@ class EngineHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "ok", "engine": "fable-5-python"})
             return
 
-        if parsed.path == "/api/engine/phantom":
+        if parsed.path in ("/api/engine/phantom", "/api/engine/simulate"):
             qs = parse_qs(parsed.query)
             try:
                 raw_size = int(qs.get("size", ["256"])[0])
@@ -53,13 +55,32 @@ class EngineHandler(BaseHTTPRequestHandler):
 
             labels = create_brain_phantom(size)
             tissues = get_tissues(field)
-            encoded = base64.b64encode(labels.tobytes(order="C")).decode("ascii")
-            self._send_json(200, {
+            payload = {
                 "size": size,
                 "field": field,
                 "tissues": {str(k): v for k, v in tissues.items()},
-                "labels": encoded,
-            })
+                "labels": base64.b64encode(labels.tobytes(order="C")).decode("ascii"),
+            }
+
+            if parsed.path == "/api/engine/simulate":
+                try:
+                    tr = float(qs.get("TR", ["500"])[0])
+                except ValueError:
+                    tr = 500.0
+                try:
+                    te = float(qs.get("TE", ["15"])[0])
+                except ValueError:
+                    te = 15.0
+                tr = max(50.0, min(10000.0, tr))
+                te = max(1.0, min(500.0, te))
+                image = simulate_spin_echo(labels, field=field, TR=tr, TE=te)
+                payload["TR"] = tr
+                payload["TE"] = te
+                payload["signal"] = base64.b64encode(
+                    image.astype("<f4").tobytes(order="C")
+                ).decode("ascii")
+
+            self._send_json(200, payload)
             return
 
         self._send_json(404, {"error": "Not found"})

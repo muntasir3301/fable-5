@@ -7,6 +7,12 @@ const metaEl = document.getElementById("sim-meta");
 const statusEl = document.getElementById("engine-status");
 const viewSelect = document.getElementById("view-mode");
 const fieldSelect = document.getElementById("field-select");
+const seControls = document.getElementById("se-controls");
+const trSlider = document.getElementById("tr-slider");
+const teSlider = document.getElementById("te-slider");
+const trVal = document.getElementById("tr-val");
+const teVal = document.getElementById("te-val");
+const presetButtons = document.querySelectorAll(".sim-preset-btn");
 const tissueFieldLabel = document.getElementById("tissue-field-label");
 const tissueTableBody = document.getElementById("tissue-table-body");
 
@@ -16,10 +22,13 @@ const inspId = document.getElementById("insp-id");
 const inspT12 = document.getElementById("insp-t12");
 const inspT2Star = document.getElementById("insp-t2star");
 const inspPd = document.getElementById("insp-pd");
+const inspSig = document.getElementById("insp-sig");
 
 let currentLabels = null;
+let currentSignal = null;
 let currentSize = 256;
 let currentTissues = null;
+let seTimer = null;
 
 function renderFloatToCanvas(targetCanvas, values, size) {
   targetCanvas.width = size;
@@ -55,6 +64,7 @@ function renderTestGradient() {
     }
   }
   currentLabels = null;
+  currentSignal = null;
   currentSize = size;
   renderFloatToCanvas(canvas, buf, size);
   metaEl.textContent = `PART 0 • TEST GRADIENT • ${size}×${size}`;
@@ -68,6 +78,10 @@ function decodeBase64Uint8(b64) {
     arr[i] = bin.charCodeAt(i);
   }
   return arr;
+}
+
+function decodeBase64Float32(b64) {
+  return new Float32Array(decodeBase64Uint8(b64).buffer);
 }
 
 function renderTissueTable(tissues, field) {
@@ -94,10 +108,43 @@ function resetInspector(labelText) {
   inspT12.textContent = "--";
   inspT2Star.textContent = "--";
   inspPd.textContent = "--";
+  inspSig.textContent = "--";
+}
+
+async function loadSpinEcho() {
+  const field = fieldSelect.value;
+  const tr = trSlider.value;
+  const te = teSlider.value;
+  statusEl.className = "sim-status";
+  statusEl.textContent = "Simulating Spin Echo on Python engine...";
+
+  try {
+    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&TR=${tr}&TE=${te}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    currentSize = data.size;
+    currentTissues = data.tissues;
+    currentLabels = decodeBase64Uint8(data.labels);
+    currentSignal = decodeBase64Float32(data.signal);
+
+    renderFloatToCanvas(canvas, currentSignal, currentSize);
+    renderTissueTable(currentTissues, data.field);
+    metaEl.textContent = `${data.field} • SE • TR ${data.TR} ms • TE ${data.TE} ms`;
+    statusEl.className = "sim-status is-online";
+    statusEl.textContent = `Python engine connected (${ENGINE_URL})`;
+    resetInspector("Hover canvas");
+  } catch (err) {
+    statusEl.className = "sim-status is-offline";
+    statusEl.textContent = "Python engine offline — run: python engine/api.py";
+    renderTestGradient();
+  }
 }
 
 async function loadPhantom() {
   const field = fieldSelect.value;
+  currentSignal = null;
   statusEl.className = "sim-status";
   statusEl.textContent = "Loading phantom from Python engine...";
 
@@ -129,11 +176,22 @@ async function loadPhantom() {
 }
 
 function refreshView() {
-  if (viewSelect.value === "gradient") {
+  seControls.hidden = viewSelect.value !== "spin_echo";
+  if (viewSelect.value === "spin_echo") {
+    loadSpinEcho();
+  } else if (viewSelect.value === "gradient") {
     renderTestGradient();
   } else {
     loadPhantom();
   }
+}
+
+function scheduleSpinEcho() {
+  trVal.textContent = `${trSlider.value} ms`;
+  teVal.textContent = `${teSlider.value} ms`;
+  if (viewSelect.value !== "spin_echo") return;
+  clearTimeout(seTimer);
+  seTimer = setTimeout(loadSpinEcho, 40);
 }
 
 canvas.addEventListener("mousemove", (e) => {
@@ -141,7 +199,8 @@ canvas.addEventListener("mousemove", (e) => {
   const rect = canvas.getBoundingClientRect();
   const x = Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientX - rect.left) / rect.width) * currentSize)));
   const y = Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientY - rect.top) / rect.height) * currentSize)));
-  const label = currentLabels[y * currentSize + x];
+  const idx = y * currentSize + x;
+  const label = currentLabels[idx];
   const info = currentTissues[String(label)];
   if (!info) return;
 
@@ -151,6 +210,7 @@ canvas.addEventListener("mousemove", (e) => {
   inspT12.textContent = `${info.T1} / ${info.T2} ms`;
   inspT2Star.textContent = `${info.T2_star} ms`;
   inspPd.textContent = info.PD.toFixed(2);
+  inspSig.textContent = currentSignal ? currentSignal[idx].toFixed(3) : "--";
 });
 
 canvas.addEventListener("mouseleave", () => {
@@ -158,8 +218,18 @@ canvas.addEventListener("mouseleave", () => {
 });
 
 viewSelect.addEventListener("change", refreshView);
-fieldSelect.addEventListener("change", () => {
-  if (viewSelect.value === "phantom") loadPhantom();
+fieldSelect.addEventListener("change", refreshView);
+trSlider.addEventListener("input", scheduleSpinEcho);
+teSlider.addEventListener("input", scheduleSpinEcho);
+
+presetButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    trSlider.value = btn.dataset.tr;
+    teSlider.value = btn.dataset.te;
+    trVal.textContent = `${trSlider.value} ms`;
+    teVal.textContent = `${teSlider.value} ms`;
+    loadSpinEcho();
+  });
 });
 
 refreshView();

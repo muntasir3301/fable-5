@@ -27,7 +27,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/tissue_db.py`, `src/phantom.py`
 - **Verify visually:** Run `python engine/api.py`, open `simulator.html`, see the concentric ellipse brain, switch `3.0 T` / `1.5 T`, and hover any pixel to inspect its tissue name and `T1 / T2 / T2* / PD`.
 
-### - [ ] Part 2: First Signal Equation — Spin Echo (`signal`)
+### - [x] Part 2: First Signal Equation — Spin Echo (`signal`)
 - **Goal:** Compute voxel-wise MRI signal intensity from tissue properties and `TR` / `TE`.
 - **Files to add/edit:** `engine/signal.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** How the Spin Echo equation `S = PD * (1 - exp(-TR / T1)) * exp(-TE / T2)` produces T1, T2, and PD contrast from the exact same phantom.
