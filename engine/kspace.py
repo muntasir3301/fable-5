@@ -2,6 +2,11 @@
 
 import numpy as np
 
+try:
+    from .artifacts import add_motion_artifact
+except ImportError:
+    from artifacts import add_motion_artifact
+
 
 def image_to_kspace(image: np.ndarray) -> np.ndarray:
     """Transform a 2D image into centered complex k-space."""
@@ -19,7 +24,7 @@ def kspace_log_magnitude(kspace: np.ndarray) -> np.ndarray:
 
 
 def apply_fov_wraparound(image: np.ndarray, fov_pct: int = 100) -> np.ndarray:
-    """Simulate phase-encode wraparound aliasing when FOV is smaller than the object."""
+    """Simulate phase-encode wraparound aliasing along ky when FOV is smaller than the object."""
     if fov_pct >= 100:
         return image
     n = image.shape[0]
@@ -27,15 +32,15 @@ def apply_fov_wraparound(image: np.ndarray, fov_pct: int = 100) -> np.ndarray:
     start = (n - fov) // 2
     end = start + fov
 
-    wrapped = image[:, start:end].copy()
-    left_w = min(start, fov)
-    right_w = min(n - end, fov)
-    if left_w > 0:
-        wrapped[:, -left_w:] += image[:, start - left_w : start]
-    if right_w > 0:
-        wrapped[:, :right_w] += image[:, end : end + right_w]
+    wrapped = image[start:end, :].copy()
+    top_h = min(start, fov)
+    bot_h = min(n - end, fov)
+    if top_h > 0:
+        wrapped[-top_h:, :] += image[start - top_h : start, :]
+    if bot_h > 0:
+        wrapped[:bot_h, :] += image[end : end + bot_h, :]
 
-    patch = wrapped[start:end, :]
+    patch = wrapped[:, start:end]
     idx = np.linspace(0, fov - 1, n).astype(int)
     return patch[np.ix_(idx, idx)]
 
@@ -61,9 +66,10 @@ def simulate_kspace(
     noise_level: float = 0.0,
     nex: int = 1,
     fov_pct: int = 100,
+    motion: float = 0.0,
     seed: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Run FOV wraparound -> 2D FFT -> crop/filter/mask -> complex noise -> IFFT."""
+    """Run FOV wraparound -> 2D FFT -> crop/filter/mask -> motion/noise -> IFFT."""
     img = apply_fov_wraparound(image, fov_pct)
     n = img.shape[0]
     m = max(16, min(n, int(matrix_size)))
@@ -88,6 +94,9 @@ def simulate_kspace(
             k = np.where(r <= 0.15 * n, k, 0.0)
         else:
             k = np.where(r >= 0.08 * n, k, 0.0)
+
+    if motion > 0.0:
+        k = add_motion_artifact(k, amplitude=motion)
 
     if noise_level > 0.0:
         rng = np.random.default_rng(seed)

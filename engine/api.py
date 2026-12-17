@@ -7,17 +7,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 try:
-    from .kspace import crop_fov_labels, simulate_kspace
-    from .metrics import calculate_metrics
-    from .phantom import create_brain_phantom
-    from .signal import simulate_signal
+    from .simulator import get_anatomy_slice, simulate
     from .tissues import TISSUE_PROPERTIES, get_tissues
 except ImportError:
-    from kspace import crop_fov_labels, simulate_kspace
-    from metrics import calculate_metrics
-    from phantom import create_brain_phantom
-    from signal import simulate_signal
+    from simulator import get_anatomy_slice, simulate
     from tissues import TISSUE_PROPERTIES, get_tissues
+
+
+def _parse_int(qs: dict[str, list[str]], key: str, default: int) -> int:
+    try:
+        return int(qs.get(key, [str(default)])[0])
+    except ValueError:
+        return default
+
+
+def _parse_float(qs: dict[str, list[str]], key: str, default: float) -> float:
+    try:
+        return float(qs.get(key, [str(default)])[0])
+    except ValueError:
+        return default
 
 
 class EngineHandler(BaseHTTPRequestHandler):
@@ -47,118 +55,102 @@ class EngineHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "ok", "engine": "fable-5-python"})
             return
 
-        if parsed.path in ("/api/engine/phantom", "/api/engine/simulate"):
-            qs = parse_qs(parsed.query)
-            try:
-                raw_size = int(qs.get("size", ["256"])[0])
-            except ValueError:
-                raw_size = 256
-            size = max(64, min(512, raw_size))
-            req_field = qs.get("field", ["3T"])[0]
-            field = req_field if req_field in TISSUE_PROPERTIES else "3T"
-
-            labels = create_brain_phantom(size)
-            tissues = get_tissues(field)
-            payload = {
-                "size": size,
-                "field": field,
-                "tissues": {str(k): v for k, v in tissues.items()},
-                "labels": base64.b64encode(labels.tobytes(order="C")).decode("ascii"),
-            }
-
-            if parsed.path == "/api/engine/simulate":
-                seq = qs.get("sequence", ["SE"])[0]
-                if seq not in ("SE", "GRE", "IR"):
-                    seq = "SE"
-                try:
-                    tr = float(qs.get("TR", ["500"])[0])
-                except ValueError:
-                    tr = 500.0
-                try:
-                    te = float(qs.get("TE", ["15"])[0])
-                except ValueError:
-                    te = 15.0
-                try:
-                    fa = float(qs.get("FA", ["30"])[0])
-                except ValueError:
-                    fa = 30.0
-                try:
-                    ti = float(qs.get("TI", ["2550"])[0])
-                except ValueError:
-                    ti = 2550.0
-                try:
-                    matrix = int(qs.get("matrix", [str(size)])[0])
-                except ValueError:
-                    matrix = size
-                kfilter = qs.get("kfilter", ["none"])[0]
-                if kfilter not in ("none", "hamming"):
-                    kfilter = "none"
-                kmask = qs.get("kmask", ["full"])[0]
-                if kmask not in ("full", "center", "outer"):
-                    kmask = "full"
-                try:
-                    nex = int(qs.get("nex", ["1"])[0])
-                except ValueError:
-                    nex = 1
-                try:
-                    noise = float(qs.get("noise", ["0"])[0])
-                except ValueError:
-                    noise = 0.0
-                try:
-                    fov = int(qs.get("fov", ["100"])[0])
-                except ValueError:
-                    fov = 100
-
-                tr = max(10.0, min(12000.0, tr))
-                te = max(1.0, min(500.0, te))
-                fa = max(1.0, min(180.0, fa))
-                ti = max(10.0, min(5000.0, ti))
-                matrix = max(32, min(size, matrix))
-                nex = max(1, min(8, nex))
-                noise = max(0.0, min(30.0, noise))
-                fov = max(50, min(100, fov))
-
-                image = simulate_signal(
-                    labels, sequence=seq, field=field, TR=tr, TE=te, FA=fa, TI=ti
-                )
-                recon, k_vis = simulate_kspace(
-                    image,
-                    matrix_size=matrix,
-                    filter_type=kfilter,
-                    mask_mode=kmask,
-                    noise_level=noise,
-                    nex=nex,
-                    fov_pct=fov,
-                )
-                view_labels = crop_fov_labels(labels, fov)
-                payload["labels"] = base64.b64encode(
-                    view_labels.tobytes(order="C")
-                ).decode("ascii")
-                payload["sequence"] = seq
-                payload["TR"] = tr
-                payload["TE"] = te
-                payload["FA"] = fa
-                payload["TI"] = ti
-                payload["matrix"] = matrix
-                payload["kfilter"] = kfilter
-                payload["kmask"] = kmask
-                payload["nex"] = nex
-                payload["noise"] = noise
-                payload["fov"] = fov
-                payload["signal"] = base64.b64encode(
-                    recon.astype("<f4").tobytes(order="C")
-                ).decode("ascii")
-                payload["kspace"] = base64.b64encode(
-                    k_vis.astype("<f4").tobytes(order="C")
-                ).decode("ascii")
-                payload["metrics"] = calculate_metrics(
-                    recon, view_labels, tr, phase_encodes=matrix, NEX=nex
-                )
-
-            self._send_json(200, payload)
+        if parsed.path not in ("/api/engine/phantom", "/api/engine/simulate"):
+            self._send_json(404, {"error": "Not found"})
             return
 
-        self._send_json(404, {"error": "Not found"})
+        qs = parse_qs(parsed.query)
+        size = max(64, min(512, _parse_int(qs, "size", 256)))
+        req_field = qs.get("field", ["3T"])[0]
+        field = req_field if req_field in TISSUE_PROPERTIES else "3T"
+        anatomy = qs.get("anatomy", ["brain3d"])[0]
+        orientation = qs.get("orientation", ["axial"])[0]
+        raw_slice = _parse_int(qs, "slice", -1)
+        slice_idx = None if raw_slice < 0 else raw_slice
+
+        if parsed.path == "/api/engine/phantom":
+            sl = get_anatomy_slice(anatomy, orientation, slice_idx, size)
+            tissues = get_tissues(field)
+            self._send_json(
+                200,
+                {
+                    "size": size,
+                    "field": field,
+                    "anatomy": sl["anatomy"],
+                    "source": sl["source"],
+                    "orientation": sl["orientation"],
+                    "slice_idx": sl["slice_idx"],
+                    "max_slice": sl["max_slice"],
+                    "tissues": {str(k): v for k, v in tissues.items()},
+                    "labels": base64.b64encode(
+                        sl["labels"].tobytes(order="C")
+                    ).decode("ascii"),
+                },
+            )
+            return
+
+        res = simulate(
+            {
+                "anatomy": anatomy,
+                "orientation": orientation,
+                "slice_idx": slice_idx,
+                "size": size,
+                "field": field,
+                "sequence": qs.get("sequence", ["SE"])[0],
+                "TR": _parse_float(qs, "TR", 500.0),
+                "TE": _parse_float(qs, "TE", 15.0),
+                "FA": _parse_float(qs, "FA", 30.0),
+                "TI": _parse_float(qs, "TI", 2550.0),
+                "matrix": _parse_int(qs, "matrix", size),
+                "kfilter": qs.get("kfilter", ["none"])[0],
+                "kmask": qs.get("kmask", ["full"])[0],
+                "nex": _parse_int(qs, "nex", 1),
+                "noise": _parse_float(qs, "noise", 0.0),
+                "fov": _parse_int(qs, "fov", 100),
+                "motion": _parse_float(qs, "motion", 0.0),
+                "chem": qs.get("chem", ["off"])[0],
+                "bw": _parse_float(qs, "bw", 32.0),
+            }
+        )
+        p = res["params"]
+        self._send_json(
+            200,
+            {
+                "size": p["size"],
+                "field": p["field"],
+                "anatomy": res["anatomy"],
+                "source": res["source"],
+                "orientation": res["orientation"],
+                "slice_idx": res["slice_idx"],
+                "max_slice": res["max_slice"],
+                "tissues": {str(k): v for k, v in res["tissues"].items()},
+                "labels": base64.b64encode(
+                    res["labels"].tobytes(order="C")
+                ).decode("ascii"),
+                "sequence": p["sequence"],
+                "TR": p["TR"],
+                "TE": p["TE"],
+                "FA": p["FA"],
+                "TI": p["TI"],
+                "matrix": p["matrix"],
+                "kfilter": p["kfilter"],
+                "kmask": p["kmask"],
+                "nex": p["nex"],
+                "noise": p["noise"],
+                "fov": p["fov"],
+                "motion": p["motion"],
+                "chem": p["chem"],
+                "bw": p["bw"],
+                "chem_shift_px": res["chem_shift_px"],
+                "signal": base64.b64encode(
+                    res["signal"].astype("<f4").tobytes(order="C")
+                ).decode("ascii"),
+                "kspace": base64.b64encode(
+                    res["kspace"].astype("<f4").tobytes(order="C")
+                ).decode("ascii"),
+                "metrics": res["metrics"],
+            },
+        )
 
     def log_message(self, format: str, *args: object) -> None:
         return

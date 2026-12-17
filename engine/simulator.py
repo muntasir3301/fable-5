@@ -1,0 +1,189 @@
+"""Unified MRI simulation orchestrator tying anatomy, signal, k-space, and artifacts together."""
+
+from typing import Any
+
+import numpy as np
+
+try:
+    from .artifacts import add_chemical_shift_artifact, chemical_shift_pixels
+    from .kspace import crop_fov_labels, simulate_kspace
+    from .metrics import calculate_metrics
+    from .phantom import create_brain_phantom
+    from .signal import simulate_signal
+    from .tissues import TISSUE_PROPERTIES, get_tissues
+    from .volume3d import get_slice, load_brain_volume
+except ImportError:
+    from artifacts import add_chemical_shift_artifact, chemical_shift_pixels
+    from kspace import crop_fov_labels, simulate_kspace
+    from metrics import calculate_metrics
+    from phantom import create_brain_phantom
+    from signal import simulate_signal
+    from tissues import TISSUE_PROPERTIES, get_tissues
+    from volume3d import get_slice, load_brain_volume
+
+DEFAULT_PARAMS: dict[str, Any] = {
+    "anatomy": "brain3d",
+    "orientation": "axial",
+    "slice_idx": None,
+    "size": 256,
+    "field": "3T",
+    "sequence": "SE",
+    "TR": 500.0,
+    "TE": 15.0,
+    "FA": 30.0,
+    "TI": 2550.0,
+    "matrix": 256,
+    "kfilter": "none",
+    "kmask": "full",
+    "nex": 1,
+    "noise": 0.0,
+    "fov": 100,
+    "motion": 0.0,
+    "chem": "off",
+    "bw": 32.0,
+    "seed": None,
+}
+
+
+def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Merge user overrides with defaults and clamp all values to safe physical bounds."""
+    p = dict(DEFAULT_PARAMS)
+    if params:
+        p.update(params)
+
+    size = max(64, min(512, int(p["size"])))
+    raw_slice = p["slice_idx"]
+    slice_idx = None if raw_slice is None or int(raw_slice) < 0 else int(raw_slice)
+
+    return {
+        "anatomy": p["anatomy"] if p["anatomy"] in ("brain3d", "phantom2d") else "brain3d",
+        "orientation": p["orientation"] if p["orientation"] in ("axial", "coronal", "sagittal") else "axial",
+        "slice_idx": slice_idx,
+        "size": size,
+        "field": p["field"] if p["field"] in TISSUE_PROPERTIES else "3T",
+        "sequence": p["sequence"] if p["sequence"] in ("SE", "GRE", "IR") else "SE",
+        "TR": max(10.0, min(12000.0, float(p["TR"]))),
+        "TE": max(1.0, min(500.0, float(p["TE"]))),
+        "FA": max(1.0, min(180.0, float(p["FA"]))),
+        "TI": max(10.0, min(5000.0, float(p["TI"]))),
+        "matrix": max(32, min(size, int(p["matrix"]))),
+        "kfilter": p["kfilter"] if p["kfilter"] in ("none", "hamming") else "none",
+        "kmask": p["kmask"] if p["kmask"] in ("full", "center", "outer") else "full",
+        "nex": max(1, min(8, int(p["nex"]))),
+        "noise": max(0.0, min(30.0, float(p["noise"]))),
+        "fov": max(50, min(100, int(p["fov"]))),
+        "motion": max(0.0, min(5.0, float(p["motion"]))),
+        "chem": p["chem"] if p["chem"] in ("on", "off") else "off",
+        "bw": max(8.0, min(125.0, float(p["bw"]))),
+        "seed": None if p["seed"] is None else int(p["seed"]),
+    }
+
+
+def get_anatomy_slice(
+    anatomy: str = "brain3d",
+    orientation: str = "axial",
+    slice_idx: int | None = None,
+    size: int = 256,
+) -> dict[str, Any]:
+    """Return a 2D integer tissue label slice and its anatomical metadata."""
+    size = max(64, min(512, int(size)))
+    if anatomy == "phantom2d":
+        return {
+            "labels": create_brain_phantom(size),
+            "anatomy": "phantom2d",
+            "source": "2D Synthetic",
+            "orientation": "axial",
+            "slice_idx": 0,
+            "max_slice": 0,
+        }
+
+    vol, source = load_brain_volume()
+    if orientation not in ("axial", "coronal", "sagittal"):
+        orientation = "axial"
+    labels, idx, max_idx = get_slice(vol, orientation, slice_idx, size)
+    return {
+        "labels": labels,
+        "anatomy": "brain3d",
+        "source": source,
+        "orientation": orientation,
+        "slice_idx": idx,
+        "max_slice": max_idx,
+    }
+
+
+def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Run the full MRI physics pipeline from anatomy slice to reconstructed image."""
+    p = normalize_params(params)
+    slice_info = get_anatomy_slice(
+        anatomy=p["anatomy"],
+        orientation=p["orientation"],
+        slice_idx=p["slice_idx"],
+        size=p["size"],
+    )
+    labels = slice_info["labels"]
+
+    image = simulate_signal(
+        labels,
+        sequence=p["sequence"],
+        field=p["field"],
+        TR=p["TR"],
+        TE=p["TE"],
+        FA=p["FA"],
+        TI=p["TI"],
+    )
+    if p["chem"] == "on":
+        image = add_chemical_shift_artifact(
+            image, labels, field=p["field"], bandwidth_khz=p["bw"]
+        )
+
+    recon, k_vis = simulate_kspace(
+        image,
+        matrix_size=p["matrix"],
+        filter_type=p["kfilter"],
+        mask_mode=p["kmask"],
+        noise_level=p["noise"],
+        nex=p["nex"],
+        fov_pct=p["fov"],
+        motion=p["motion"],
+        seed=p["seed"],
+    )
+    view_labels = crop_fov_labels(labels, p["fov"])
+    metrics = calculate_metrics(
+        recon, view_labels, p["TR"], phase_encodes=p["matrix"], NEX=p["nex"]
+    )
+    chem_shift_px = (
+        round(chemical_shift_pixels(p["field"], p["bw"], p["size"]), 1)
+        if p["chem"] == "on"
+        else 0.0
+    )
+
+    return {
+        "signal": recon,
+        "kspace": k_vis,
+        "labels": view_labels,
+        "tissues": get_tissues(p["field"]),
+        "metrics": metrics,
+        "params": p,
+        "anatomy": slice_info["anatomy"],
+        "source": slice_info["source"],
+        "orientation": slice_info["orientation"],
+        "slice_idx": slice_info["slice_idx"],
+        "max_slice": slice_info["max_slice"],
+        "chem_shift_px": chem_shift_px,
+    }
+
+
+if __name__ == "__main__":
+    for orient in ("axial", "coronal", "sagittal"):
+        res = simulate({"anatomy": "brain3d", "orientation": orient})
+        assert res["signal"].shape == (256, 256)
+        assert res["kspace"].shape == (256, 256)
+        assert not np.isnan(res["signal"]).any()
+        print(
+            f"brain3d {orient}: slice={res['slice_idx']}/{res['max_slice']}, "
+            f"WM={res['metrics']['wm']}, SNR={res['metrics']['rel_snr']}"
+        )
+
+    res_2d = simulate({"anatomy": "phantom2d", "sequence": "IR", "TR": 9000, "TE": 100, "TI": 2550})
+    assert res_2d["signal"].shape == (256, 256)
+    print(f"phantom2d FLAIR: WM={res_2d['metrics']['wm']}, CSF={res_2d['metrics']['csf']}")

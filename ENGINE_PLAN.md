@@ -71,14 +71,14 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/rician.py`, `src/kspace.py`
 - **Verify visually:** Increase noise / lower `NEX` to observe grain and background floor; increase `NEX` to smooth noise while scan time doubles; shrink `FOV` below object size to observe wraparound aliasing.
 
-### - [ ] Part 7: Classic Artifacts (`artifacts` — Motion & Chemical Shift)
+### - [x] Part 7: Classic Artifacts (`artifacts` — Motion & Chemical Shift)
 - **Goal:** Generate physical MRI artifacts in the frequency/k-space domain rather than as image filters.
 - **Files to add/edit:** `engine/artifacts.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** Periodic phase errors along phase-encode k-space lines create motion ghosts, while fat's 3.5 ppm frequency offset shifts fat pixels along the frequency-encode axis inversely with receiver bandwidth.
 - **Reference (`mrisim`):** `src/artifacts.py` (`add_motion_artifact`, `add_chemical_shift_artifact`)
 - **Verify visually:** Toggle **Motion** to see discrete phase-encode ghost copies; toggle **Chemical Shift** and lower bandwidth to see bright/dark boundary rims around fat.
 
-### - [ ] Part 8: 3D Volume / Real Brain Slicing & `simulate(params)` Orchestrator
+### - [x] Part 8: 3D Volume / Real Brain Slicing & `simulate(params)` Orchestrator
 - **Goal:** Unify all modules behind a single `simulate(params)` entry point and swap in a real multi-slice or 3D brain label volume.
 - **Files to add/edit:** `engine/simulator.py`, `engine/volume3d.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** Clean separation between anatomy data and the physics pipeline—once `phantom` is decoupled, the same physics chain renders real MRI anatomy in Axial, Coronal, and Sagittal views.

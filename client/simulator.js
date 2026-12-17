@@ -1,5 +1,16 @@
 const ENGINE_URL = "http://127.0.0.1:8000";
-const LABEL_SHADES = [0, 70, 145, 205, 245];
+const LABEL_SHADES = {
+  0: 0,
+  1: 70,
+  2: 145,
+  3: 205,
+  4: 245,
+  5: 35,
+  6: 115,
+  11: 225,
+  14: 185,
+  15: 90,
+};
 
 const canvas = document.getElementById("mri-canvas");
 const kspaceCard = document.getElementById("kspace-card");
@@ -17,6 +28,13 @@ const metaEl = document.getElementById("sim-meta");
 const statusEl = document.getElementById("engine-status");
 const viewSelect = document.getElementById("view-mode");
 const fieldSelect = document.getElementById("field-select");
+const anatomyControls = document.getElementById("anatomy-controls");
+const anatomySelect = document.getElementById("anatomy-select");
+const orientField = document.getElementById("orient-field");
+const orientSelect = document.getElementById("orient-select");
+const sliceGroup = document.getElementById("slice-group");
+const sliceSlider = document.getElementById("slice-slider");
+const sliceVal = document.getElementById("slice-val");
 const seControls = document.getElementById("se-controls");
 const seqSelect = document.getElementById("seq-select");
 const trSlider = document.getElementById("tr-slider");
@@ -36,8 +54,12 @@ const kfilterSelect = document.getElementById("kfilter-select");
 const nexSelect = document.getElementById("nex-select");
 const noiseSlider = document.getElementById("noise-slider");
 const fovSlider = document.getElementById("fov-slider");
+const motionSlider = document.getElementById("motion-slider");
+const chemSelect = document.getElementById("chem-select");
+const bwSelect = document.getElementById("bw-select");
 const noiseVal = document.getElementById("noise-val");
 const fovVal = document.getElementById("fov-val");
+const motionVal = document.getElementById("motion-val");
 const tissueFieldLabel = document.getElementById("tissue-field-label");
 const tissueTableBody = document.getElementById("tissue-table-body");
 
@@ -54,6 +76,8 @@ let currentSignal = null;
 let currentSize = 256;
 let currentTissues = null;
 let seTimer = null;
+let requestId = 0;
+let useCenterSlice = true;
 
 function renderFloatToCanvas(targetCanvas, values, size) {
   targetCanvas.width = size;
@@ -93,7 +117,7 @@ function renderTestGradient() {
   currentSignal = null;
   currentSize = size;
   renderFloatToCanvas(canvas, buf, size);
-  metaEl.textContent = `PART 0 • TEST GRADIENT • ${size}×${size}`;
+  metaEl.textContent = `TEST GRADIENT • ${size}×${size}`;
   resetInspector("Gradient test mode");
 }
 
@@ -156,6 +180,22 @@ function renderMetrics(m) {
   metricSnr.textContent = m.rel_snr.toFixed(1);
 }
 
+function syncSliceControls(data) {
+  if (typeof data.max_slice === "number" && data.max_slice > 0) {
+    sliceSlider.max = String(data.max_slice);
+    sliceSlider.value = String(data.slice_idx);
+    sliceVal.textContent = `${data.slice_idx} / ${data.max_slice}`;
+  }
+  useCenterSlice = false;
+}
+
+function formatPlaneTag(data) {
+  if (data.anatomy === "brain3d") {
+    return `${data.orientation.toUpperCase()} ${data.slice_idx}/${data.max_slice}`;
+  }
+  return "2D PHANTOM";
+}
+
 function evalTissueSignal(t, seq, tr, te, fa, ti) {
   if (seq === "GRE") {
     const a = (fa * Math.PI) / 180;
@@ -201,7 +241,7 @@ function drawSignalCurve() {
     curveMeta.textContent = "Signal vs TI";
   } else if (curveAxis.value === "tr") {
     xMin = 20;
-    xMax = 5000;
+    xMax = 9000;
     activeX = tr;
     curveAxis.hidden = false;
     curveMeta.hidden = true;
@@ -269,7 +309,8 @@ function drawSignalCurve() {
   }
   curveCtx.setLineDash([]);
 
-  const markX = pad.left + ((activeX - xMin) / (xMax - xMin)) * pw;
+  const rawMarkX = pad.left + ((activeX - xMin) / (xMax - xMin)) * pw;
+  const markX = Math.max(pad.left, Math.min(pad.left + pw, rawMarkX));
   curveCtx.strokeStyle = cMark;
   curveCtx.lineWidth = 1.5;
   curveCtx.setLineDash([4, 3]);
@@ -296,18 +337,36 @@ function drawSignalCurve() {
 }
 
 function syncParamLabels() {
+  const isGradient = viewSelect.value === "gradient";
+  const is3d = anatomySelect.value === "brain3d";
   const seq = seqSelect.value;
+
+  anatomyControls.hidden = isGradient;
+  orientField.hidden = isGradient || !is3d;
+  sliceGroup.hidden = isGradient || !is3d;
+
+  sliceVal.textContent = `${sliceSlider.value} / ${sliceSlider.max}`;
   trVal.textContent = `${trSlider.value} ms`;
   teVal.textContent = `${teSlider.value} ms`;
   faVal.textContent = `${faSlider.value}°`;
   tiVal.textContent = `${tiSlider.value} ms`;
   noiseVal.textContent = Number(noiseSlider.value) === 0 ? "0 (Off)" : noiseSlider.value;
   fovVal.textContent = `${fovSlider.value}%`;
+  motionVal.textContent = Number(motionSlider.value) === 0 ? "0 (Off)" : motionSlider.value;
+  bwSelect.disabled = chemSelect.value !== "on";
   faGroup.hidden = seq !== "GRE";
   tiGroup.hidden = seq !== "IR";
 }
 
+function anatomyQueryParams() {
+  const anatomy = anatomySelect.value;
+  const orient = orientSelect.value;
+  const slice = useCenterSlice ? -1 : sliceSlider.value;
+  return `anatomy=${encodeURIComponent(anatomy)}&orientation=${encodeURIComponent(orient)}&slice=${encodeURIComponent(slice)}`;
+}
+
 async function loadSimulation() {
+  const req = ++requestId;
   const field = fieldSelect.value;
   const seq = seqSelect.value;
   const tr = trSlider.value;
@@ -320,20 +379,25 @@ async function loadSimulation() {
   const nex = nexSelect.value;
   const noise = noiseSlider.value;
   const fov = fovSlider.value;
+  const motion = motionSlider.value;
+  const chem = chemSelect.value;
+  const bw = bwSelect.value;
   statusEl.className = "sim-status";
   statusEl.textContent = `Simulating ${seq} on Python engine...`;
 
   try {
-    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}`;
+    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}&motion=${motion}&chem=${chem}&bw=${bw}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    if (req !== requestId) return;
 
     currentSize = data.size;
     currentTissues = data.tissues;
     currentLabels = decodeBase64Uint8(data.labels);
     currentSignal = decodeBase64Float32(data.signal);
 
+    syncSliceControls(data);
     renderFloatToCanvas(canvas, currentSignal, currentSize);
     if (data.kspace) {
       renderFloatToCanvas(kspaceCanvas, decodeBase64Float32(data.kspace), currentSize);
@@ -344,18 +408,23 @@ async function loadSimulation() {
     renderMetrics(data.metrics);
     drawSignalCurve();
 
+    const planeTag = formatPlaneTag(data);
     if (data.sequence === "GRE") {
-      metaEl.textContent = `${data.field} • GRE • TR ${data.TR} • TE ${data.TE} • FA ${data.FA}°`;
+      metaEl.textContent = `${data.field} • ${planeTag} • GRE • TR ${data.TR} • TE ${data.TE} • FA ${data.FA}°`;
     } else if (data.sequence === "IR") {
-      metaEl.textContent = `${data.field} • IR • TR ${data.TR} • TE ${data.TE} • TI ${data.TI} ms`;
+      metaEl.textContent = `${data.field} • ${planeTag} • IR • TR ${data.TR} • TE ${data.TE} • TI ${data.TI} ms`;
     } else {
-      metaEl.textContent = `${data.field} • SE • TR ${data.TR} • TE ${data.TE} ms`;
+      metaEl.textContent = `${data.field} • ${planeTag} • SE • TR ${data.TR} • TE ${data.TE} ms`;
+    }
+    if (data.chem === "on") {
+      metaEl.textContent += ` • Shift ${data.chem_shift_px} px`;
     }
 
     statusEl.className = "sim-status is-online";
-    statusEl.textContent = `Python engine connected (${ENGINE_URL})`;
+    statusEl.textContent = `Python engine connected (${data.source})`;
     resetInspector("Hover canvas");
   } catch (err) {
+    if (req !== requestId) return;
     statusEl.className = "sim-status is-offline";
     statusEl.textContent = "Python engine offline — run: python engine/api.py";
     renderTestGradient();
@@ -363,15 +432,18 @@ async function loadSimulation() {
 }
 
 async function loadPhantom() {
+  const req = ++requestId;
   const field = fieldSelect.value;
   currentSignal = null;
   statusEl.className = "sim-status";
   statusEl.textContent = "Loading phantom from Python engine...";
 
   try {
-    const res = await fetch(`${ENGINE_URL}/api/engine/phantom?size=256&field=${encodeURIComponent(field)}`);
+    const url = `${ENGINE_URL}/api/engine/phantom?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}`;
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    if (req !== requestId) return;
 
     currentSize = data.size;
     currentTissues = data.tissues;
@@ -379,20 +451,27 @@ async function loadPhantom() {
 
     const shades = new Float32Array(currentLabels.length);
     for (let i = 0; i < currentLabels.length; i++) {
-      shades[i] = LABEL_SHADES[currentLabels[i]] ?? 0;
+      shades[i] = LABEL_SHADES[currentLabels[i]] ?? 128;
     }
 
+    syncSliceControls(data);
     renderFloatToCanvas(canvas, shades, currentSize);
     renderTissueTable(currentTissues, data.field);
-    metaEl.textContent = `${data.field} • PHANTOM LABELS • ${currentSize}×${currentSize}`;
+    metaEl.textContent = `${data.field} • ${formatPlaneTag(data)} • LABELS`;
     statusEl.className = "sim-status is-online";
-    statusEl.textContent = `Python engine connected (${ENGINE_URL})`;
+    statusEl.textContent = `Python engine connected (${data.source})`;
     resetInspector("Hover canvas");
   } catch (err) {
+    if (req !== requestId) return;
     statusEl.className = "sim-status is-offline";
     statusEl.textContent = "Python engine offline — run: python engine/api.py";
     renderTestGradient();
   }
+}
+
+function loadActiveView() {
+  if (viewSelect.value === "simulate") loadSimulation();
+  else if (viewSelect.value === "phantom") loadPhantom();
 }
 
 function refreshView() {
@@ -402,12 +481,11 @@ function refreshView() {
   curveCard.hidden = !isSim;
   if (!isSim) renderMetrics(null);
   syncParamLabels();
-  if (isSim) {
-    loadSimulation();
-  } else if (viewSelect.value === "gradient") {
+  if (viewSelect.value === "gradient") {
+    requestId++;
     renderTestGradient();
   } else {
-    loadPhantom();
+    loadActiveView();
   }
 }
 
@@ -417,6 +495,14 @@ function scheduleSimulation() {
   drawSignalCurve();
   clearTimeout(seTimer);
   seTimer = setTimeout(loadSimulation, 40);
+}
+
+function scheduleSliceChange() {
+  useCenterSlice = false;
+  syncParamLabels();
+  if (viewSelect.value === "gradient") return;
+  clearTimeout(seTimer);
+  seTimer = setTimeout(loadActiveView, 30);
 }
 
 canvas.addEventListener("mousemove", (e) => {
@@ -442,8 +528,32 @@ canvas.addEventListener("mouseleave", () => {
   resetInspector(currentLabels ? "Hover canvas" : "Gradient test mode");
 });
 
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    if (viewSelect.value === "gradient" || anatomySelect.value !== "brain3d") return;
+    e.preventDefault();
+    const max = Number(sliceSlider.max) || 0;
+    const step = e.deltaY < 0 ? 1 : -1;
+    const next = Math.max(0, Math.min(max, Number(sliceSlider.value) + step));
+    if (next === Number(sliceSlider.value)) return;
+    sliceSlider.value = String(next);
+    scheduleSliceChange();
+  },
+  { passive: false }
+);
+
 viewSelect.addEventListener("change", refreshView);
 fieldSelect.addEventListener("change", refreshView);
+anatomySelect.addEventListener("change", () => {
+  useCenterSlice = true;
+  refreshView();
+});
+orientSelect.addEventListener("change", () => {
+  useCenterSlice = true;
+  refreshView();
+});
+sliceSlider.addEventListener("input", scheduleSliceChange);
 matrixSelect.addEventListener("change", () => {
   if (viewSelect.value === "simulate") loadSimulation();
 });
@@ -454,6 +564,13 @@ kfilterSelect.addEventListener("change", () => {
   if (viewSelect.value === "simulate") loadSimulation();
 });
 nexSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+chemSelect.addEventListener("change", () => {
+  syncParamLabels();
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+bwSelect.addEventListener("change", () => {
   if (viewSelect.value === "simulate") loadSimulation();
 });
 curveAxis.addEventListener("change", drawSignalCurve);
@@ -467,6 +584,7 @@ faSlider.addEventListener("input", scheduleSimulation);
 tiSlider.addEventListener("input", scheduleSimulation);
 noiseSlider.addEventListener("input", scheduleSimulation);
 fovSlider.addEventListener("input", scheduleSimulation);
+motionSlider.addEventListener("input", scheduleSimulation);
 
 presetButtons.forEach((btn) => {
   btn.addEventListener("click", () => {

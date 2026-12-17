@@ -29,13 +29,13 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 6 &bull; Noise, NEX &amp; FOV
+          Part 8 &bull; 3D Brain &amp; Unified Engine
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
           Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Explore SNR trade-offs with Rician noise and NEX averaging,
-          and see phase-encode wraparound aliasing when FOV shrinks.
+          viewport. Slice through real 3D brain anatomy in Axial, Coronal, and
+          Sagittal planes through the unified simulation pipeline.
         </p>
       </section>
 
@@ -120,9 +120,9 @@
             <div class="sim-field">
               <label for="view-mode">Display Mode</label>
               <select id="view-mode">
-                <option value="simulate" selected>Part 2–3: MRI Signal</option>
-                <option value="phantom">Part 1: 2D Brain Phantom</option>
-                <option value="gradient">Part 0: Test Gradient</option>
+                <option value="simulate" selected>MRI Signal Simulation</option>
+                <option value="phantom">Anatomy Labels</option>
+                <option value="gradient">Test Gradient</option>
               </select>
             </div>
 
@@ -133,6 +133,33 @@
                 <option value="1.5T">1.5 T</option>
               </select>
             </div>
+          </div>
+
+          <div class="sim-controls" id="anatomy-controls">
+            <div class="sim-field">
+              <label for="anatomy-select">Anatomy</label>
+              <select id="anatomy-select">
+                <option value="brain3d" selected>3D Real Brain</option>
+                <option value="phantom2d">2D Synthetic Phantom</option>
+              </select>
+            </div>
+
+            <div class="sim-field" id="orient-field">
+              <label for="orient-select">Plane</label>
+              <select id="orient-select">
+                <option value="axial" selected>Axial</option>
+                <option value="coronal">Coronal</option>
+                <option value="sagittal">Sagittal</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sim-slider-group" id="slice-group">
+            <div class="sim-slider-head">
+              <label for="slice-slider">Slice Position</label>
+              <strong id="slice-val">90 / 180</strong>
+            </div>
+            <input id="slice-slider" type="range" min="0" max="180" step="1" value="90" />
           </div>
 
           <div class="sim-se-controls" id="se-controls">
@@ -226,6 +253,30 @@
                 <strong id="fov-val">100%</strong>
               </div>
               <input id="fov-slider" type="range" min="50" max="100" step="5" value="100" />
+            </div>
+            <div class="sim-slider-group">
+              <div class="sim-slider-head">
+                <label for="motion-slider">Motion Ghosting</label>
+                <strong id="motion-val">0 (Off)</strong>
+              </div>
+              <input id="motion-slider" type="range" min="0" max="5" step="0.5" value="0" />
+            </div>
+            <div class="sim-controls">
+              <div class="sim-field">
+                <label for="chem-select">Chemical Shift</label>
+                <select id="chem-select">
+                  <option value="off" selected>Off</option>
+                  <option value="on">On (Fat Shift)</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="bw-select">Bandwidth</label>
+                <select id="bw-select" disabled>
+                  <option value="16">16 kHz (Large)</option>
+                  <option value="32" selected>32 kHz (Medium)</option>
+                  <option value="64">64 kHz (Small)</option>
+                </select>
+              </div>
             </div>
           </div>
 
