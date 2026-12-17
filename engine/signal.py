@@ -122,12 +122,13 @@ def simulate_signal(
     etl: int = 16,
     bval: float = 1000.0,
     dwi_mode: str = "dwi",
+    tissues: dict | None = None,
 ) -> np.ndarray:
     """Compute MRI signal for each pixel in a tissue label map."""
-    tissues = get_tissues(field)
+    tissue_map = tissues if tissues is not None else get_tissues(field)
     image = np.zeros(labels.shape, dtype=np.float32)
 
-    for label_id, props in tissues.items():
+    for label_id, props in tissue_map.items():
         if props["PD"] == 0.0:
             continue
         t1 = float(props["T1"])

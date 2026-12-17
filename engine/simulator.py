@@ -6,6 +6,7 @@ import numpy as np
 
 try:
     from .artifacts import add_chemical_shift_artifact, chemical_shift_pixels
+    from .contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
     from .kspace import crop_fov_labels, simulate_kspace
     from .metrics import calculate_metrics
     from .phantom import create_brain_phantom
@@ -14,6 +15,7 @@ try:
     from .volume3d import get_slice, load_brain_volume
 except ImportError:
     from artifacts import add_chemical_shift_artifact, chemical_shift_pixels
+    from contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
     from kspace import crop_fov_labels, simulate_kspace
     from metrics import calculate_metrics
     from phantom import create_brain_phantom
@@ -21,8 +23,11 @@ except ImportError:
     from tissues import TISSUE_PROPERTIES, get_tissues
     from volume3d import get_slice, load_brain_volume
 
+_PATHOLOGY_CACHE: dict[str, np.ndarray] = {}
+
 DEFAULT_PARAMS: dict[str, Any] = {
     "anatomy": "brain3d",
+    "pathology": "none",
     "orientation": "axial",
     "slice_idx": None,
     "size": 256,
@@ -35,6 +40,8 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "etl": 16,
     "bval": 1000.0,
     "dwi_mode": "dwi",
+    "gd_dose": 0.0,
+    "fatsat": "off",
     "matrix": 256,
     "kfilter": "none",
     "kmask": "full",
@@ -60,6 +67,7 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
 
     return {
         "anatomy": p["anatomy"] if p["anatomy"] in ("brain3d", "phantom2d") else "brain3d",
+        "pathology": p["pathology"] if p["pathology"] in ("none", "ms", "stroke", "tumor", "hemorrhage") else "none",
         "orientation": p["orientation"] if p["orientation"] in ("axial", "coronal", "sagittal") else "axial",
         "slice_idx": slice_idx,
         "size": size,
@@ -72,6 +80,8 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "etl": max(1, min(32, int(p["etl"]))),
         "bval": max(0.0, min(2000.0, float(p["bval"]))),
         "dwi_mode": p["dwi_mode"] if p["dwi_mode"] in ("dwi", "adc") else "dwi",
+        "gd_dose": max(0.0, min(0.3, float(p["gd_dose"]))),
+        "fatsat": p["fatsat"] if p["fatsat"] in ("on", "off") else "off",
         "matrix": max(32, min(size, int(p["matrix"]))),
         "kfilter": p["kfilter"] if p["kfilter"] in ("none", "hamming") else "none",
         "kmask": p["kmask"] if p["kmask"] in ("full", "center", "outer") else "full",
@@ -90,13 +100,21 @@ def get_anatomy_slice(
     orientation: str = "axial",
     slice_idx: int | None = None,
     size: int = 256,
+    pathology: str = "none",
 ) -> dict[str, Any]:
     """Return a 2D integer tissue label slice and its anatomical metadata."""
     size = max(64, min(512, int(size)))
+    if pathology not in ("none", "ms", "stroke", "tumor", "hemorrhage"):
+        pathology = "none"
+
     if anatomy == "phantom2d":
+        labels = create_brain_phantom(size)
+        if pathology != "none":
+            labels = paint_pathology_2d(labels, pathology)
         return {
-            "labels": create_brain_phantom(size),
+            "labels": labels,
             "anatomy": "phantom2d",
+            "pathology": pathology,
             "source": "2D Synthetic",
             "orientation": "axial",
             "slice_idx": 0,
@@ -104,12 +122,18 @@ def get_anatomy_slice(
         }
 
     vol, source = load_brain_volume()
+    if pathology != "none":
+        if pathology not in _PATHOLOGY_CACHE:
+            _PATHOLOGY_CACHE[pathology] = paint_pathology_3d(vol, pathology)
+        vol = _PATHOLOGY_CACHE[pathology]
+
     if orientation not in ("axial", "coronal", "sagittal"):
         orientation = "axial"
     labels, idx, max_idx = get_slice(vol, orientation, slice_idx, size)
     return {
         "labels": labels,
         "anatomy": "brain3d",
+        "pathology": pathology,
         "source": source,
         "orientation": orientation,
         "slice_idx": idx,
@@ -125,8 +149,10 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         orientation=p["orientation"],
         slice_idx=p["slice_idx"],
         size=p["size"],
+        pathology=p["pathology"],
     )
     labels = slice_info["labels"]
+    tissues = apply_gadolinium(get_tissues(p["field"]), p["gd_dose"])
 
     image = simulate_signal(
         labels,
@@ -139,7 +165,10 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         etl=p["etl"],
         bval=p["bval"],
         dwi_mode=p["dwi_mode"],
+        tissues=tissues,
     )
+    if p["fatsat"] == "on" and not (p["sequence"] == "DWI" and p["dwi_mode"] == "adc"):
+        image = apply_fat_sat(image, labels)
     if p["chem"] == "on":
         image = add_chemical_shift_artifact(
             image, labels, field=p["field"], bandwidth_khz=p["bw"]
@@ -173,10 +202,11 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "signal": recon,
         "kspace": k_vis,
         "labels": view_labels,
-        "tissues": get_tissues(p["field"]),
+        "tissues": tissues,
         "metrics": metrics,
         "params": p,
         "anatomy": slice_info["anatomy"],
+        "pathology": slice_info["pathology"],
         "source": slice_info["source"],
         "orientation": slice_info["orientation"],
         "slice_idx": slice_info["slice_idx"],
@@ -205,6 +235,9 @@ if __name__ == "__main__":
         ("BSSFP", {"sequence": "BSSFP", "TR": 10, "TE": 5, "FA": 45}),
         ("DWI", {"sequence": "DWI", "TR": 6000, "TE": 80, "bval": 1000, "dwi_mode": "dwi"}),
         ("ADC", {"sequence": "DWI", "TR": 6000, "TE": 80, "bval": 1000, "dwi_mode": "adc"}),
+        ("Tumour+Gd", {"pathology": "tumor", "sequence": "SE", "TR": 500, "TE": 15, "gd_dose": 0.2}),
+        ("MS+FLAIR", {"pathology": "ms", "sequence": "IR", "TR": 9000, "TE": 100, "TI": 2550}),
+        ("FatSat", {"sequence": "SE", "TR": 500, "TE": 15, "fatsat": "on"}),
     ]:
         r = simulate(extra)
         assert not np.isnan(r["signal"]).any()

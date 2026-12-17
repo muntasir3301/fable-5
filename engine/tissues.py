@@ -11,6 +11,10 @@ TISSUE_NAMES: dict[int, str] = {
     11: "Blood",
     14: "Bone Marrow",
     15: "Dura / Fibrous",
+    23: "MS Lesion",
+    24: "Acute Infarct",
+    25: "Microhaemorrhage",
+    26: "Enhancing Tumour",
 }
 
 TISSUE_PROPERTIES: dict[str, dict[int, dict[str, float]]] = {
@@ -25,6 +29,10 @@ TISSUE_PROPERTIES: dict[str, dict[int, dict[str, float]]] = {
         11: {"T1": 1441.0, "T2": 290.0, "T2_star": 211.0, "PD": 0.95},
         14: {"T1": 288.0, "T2": 62.0, "T2_star": 51.0, "PD": 0.92},
         15: {"T1": 1024.0, "T2": 30.0, "T2_star": 26.0, "PD": 0.72},
+        23: {"T1": 1100.0, "T2": 150.0, "T2_star": 110.0, "PD": 0.82},
+        24: {"T1": 1100.0, "T2": 95.0, "T2_star": 70.0, "PD": 0.80},
+        25: {"T1": 900.0, "T2": 46.0, "T2_star": 12.0, "PD": 0.70},
+        26: {"T1": 1300.0, "T2": 100.0, "T2_star": 80.0, "PD": 0.85},
     },
     "3T": {
         0: {"T1": 1.0, "T2": 1.0, "T2_star": 1.0, "PD": 0.0},
@@ -37,6 +45,10 @@ TISSUE_PROPERTIES: dict[str, dict[int, dict[str, float]]] = {
         11: {"T1": 1900.0, "T2": 275.0, "T2_star": 200.0, "PD": 0.95},
         14: {"T1": 586.0, "T2": 49.0, "T2_star": 40.0, "PD": 0.92},
         15: {"T1": 1100.0, "T2": 28.0, "T2_star": 24.0, "PD": 0.72},
+        23: {"T1": 1350.0, "T2": 180.0, "T2_star": 120.0, "PD": 0.82},
+        24: {"T1": 1300.0, "T2": 110.0, "T2_star": 80.0, "PD": 0.80},
+        25: {"T1": 1000.0, "T2": 40.0, "T2_star": 8.0, "PD": 0.70},
+        26: {"T1": 1600.0, "T2": 120.0, "T2_star": 90.0, "PD": 0.85},
     },
 }
 
@@ -52,6 +64,10 @@ TISSUE_ADC: dict[int, float] = {
     11: 3.0,
     14: 0.4,
     15: 1.6,
+    23: 0.95,
+    24: 0.25,
+    25: 0.60,
+    26: 1.25,
 }
 
 

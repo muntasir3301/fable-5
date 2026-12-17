@@ -64,12 +64,13 @@ class EngineHandler(BaseHTTPRequestHandler):
         req_field = qs.get("field", ["3T"])[0]
         field = req_field if req_field in TISSUE_PROPERTIES else "3T"
         anatomy = qs.get("anatomy", ["brain3d"])[0]
+        pathology = qs.get("pathology", ["none"])[0]
         orientation = qs.get("orientation", ["axial"])[0]
         raw_slice = _parse_int(qs, "slice", -1)
         slice_idx = None if raw_slice < 0 else raw_slice
 
         if parsed.path == "/api/engine/phantom":
-            sl = get_anatomy_slice(anatomy, orientation, slice_idx, size)
+            sl = get_anatomy_slice(anatomy, orientation, slice_idx, size, pathology)
             tissues = get_tissues(field)
             self._send_json(
                 200,
@@ -77,6 +78,7 @@ class EngineHandler(BaseHTTPRequestHandler):
                     "size": size,
                     "field": field,
                     "anatomy": sl["anatomy"],
+                    "pathology": sl["pathology"],
                     "source": sl["source"],
                     "orientation": sl["orientation"],
                     "slice_idx": sl["slice_idx"],
@@ -92,6 +94,7 @@ class EngineHandler(BaseHTTPRequestHandler):
         res = simulate(
             {
                 "anatomy": anatomy,
+                "pathology": pathology,
                 "orientation": orientation,
                 "slice_idx": slice_idx,
                 "size": size,
@@ -104,6 +107,8 @@ class EngineHandler(BaseHTTPRequestHandler):
                 "etl": _parse_int(qs, "etl", 16),
                 "bval": _parse_float(qs, "bval", 1000.0),
                 "dwi_mode": qs.get("dwimode", ["dwi"])[0],
+                "gd_dose": _parse_float(qs, "gd", 0.0),
+                "fatsat": qs.get("fatsat", ["off"])[0],
                 "matrix": _parse_int(qs, "matrix", size),
                 "kfilter": qs.get("kfilter", ["none"])[0],
                 "kmask": qs.get("kmask", ["full"])[0],
@@ -122,6 +127,7 @@ class EngineHandler(BaseHTTPRequestHandler):
                 "size": p["size"],
                 "field": p["field"],
                 "anatomy": res["anatomy"],
+                "pathology": res["pathology"],
                 "source": res["source"],
                 "orientation": res["orientation"],
                 "slice_idx": res["slice_idx"],
@@ -138,6 +144,8 @@ class EngineHandler(BaseHTTPRequestHandler):
                 "etl": p["etl"],
                 "bval": p["bval"],
                 "dwi_mode": p["dwi_mode"],
+                "gd_dose": p["gd_dose"],
+                "fatsat": p["fatsat"],
                 "matrix": p["matrix"],
                 "kfilter": p["kfilter"],
                 "kmask": p["kmask"],

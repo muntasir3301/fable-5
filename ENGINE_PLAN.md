@@ -95,13 +95,17 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/fse.py`, `src/signal_engine.py` (`balanced_ssfp_signal`), `src/phantom3d_extended.py` (`simulate_diffusion_3d_slice`, `simulate_adc_map_3d`).
 - **Verify visually:** Switch to **FSE T2** (`ETL=16`) to see `16×` faster scan time; switch to **bSSFP** (`TR=10, TE=5, FA=45°`) for bright CSF and vessels; switch between **DWI** (`b=1000`) and **ADC** map to see CSF attenuate on DWI while remaining highest on ADC.
 
-### - [ ] Part 10: Pathology Demo, Gadolinium Contrast & Fat Suppression
-- **Goal:** Paint focal brain pathologies (MS lesion, acute infarct, enhancing tumor) into the phantom, add Gadolinium `T1` shortening, and support spectral fat saturation (`CHESS`) alongside `STIR`.
-- **Reference (`mrisim`):** `src/tissue_db.py`, `src/simulator.py`.
+### - [x] Part 10: Pathology Demo, Gadolinium Contrast & Fat Suppression
+- **Goal:** Paint focal brain pathologies (MS plaques, acute infarct, enhancing tumour, microhaemorrhage) into the phantom, add Gadolinium `T1` shortening, and support spectral fat saturation (`CHESS`).
+- **Files added/edited:** `engine/tissues.py`, `engine/contrast.py`, `engine/signal.py`, `engine/simulator.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
+- **Reference (`mrisim`):** `src/tissue_db.py`, `src/rendering.py` (`paint_brain_pathology`, `apply_gd`, `apply_fat_sat`).
+- **Verify visually:** Pick **Enhancing Tumour** on `T1w` (`TR=500, TE=15`) then switch **Gadolinium** to `1×` / `2×` to watch the tumour light up; pick **Acute Infarct** and switch **DWI** vs **ADC**; pick **MS Plaques** on **FLAIR**; toggle **Fat Suppression** (`CHESS`) to null scalp fat without darkening CSF or brain.
 
-### - [ ] Part 11: Clinical Viewport Tools (Orientation Letters, Tissue Overlay, Window/Level, ROI & A/B Compare)
-- **Goal:** Add radiological edge labels (`A/P/R/L`, `S/I`), translucent tissue-label overlay, interactive Window/Level contrast controls, ROI mean/SNR readout, and side-by-side A/B comparison.
-- **Reference (`mrisim`):** `src/render_overlay.py`, `web/app.js`.
+### - [x] Part 11: Clinical Viewport Tools (Orientation Letters, Tissue Overlay, Window/Level, ROI & A/B Compare)
+- **Goal:** Add radiological edge labels (`A/P/R/L`, `S/I`), translucent tissue-label overlay, interactive Window/Level contrast controls, elliptical ROI mean/SD/SNR readout, and side-by-side A/B comparison.
+- **Files added/edited:** `client/simulator.html`, `client/simulator.js`, `client/style.css`.
+- **Reference (`mrisim`):** `src/render_overlay.py`, `src/rendering.py` (`measure_stats`), `web/app.js`.
+- **Verify visually:** Toggle **Tissue Overlay** to highlight brain structures/lesions; adjust **Window / Level** sliders (or double-click canvas to reset); toggle **ROI Measure** and drag on the brain to read mean/SD/SNR; click **Pin A (Compare)** then change TR/TE or add Gd to compare side-by-side.
 
 ### - [ ] Part 12: Multi-Region Anatomy (Spine, Knee, Abdomen) & Pyodide Browser Build
 - **Goal:** Support additional 3D anatomical regions and run `engine/` directly inside the browser via Pyodide with zero local backend required.

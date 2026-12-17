@@ -10,9 +10,48 @@ const LABEL_SHADES = {
   11: 225,
   14: 185,
   15: 90,
+  23: 175,
+  24: 195,
+  25: 55,
+  26: 215,
+};
+const PATHOLOGY_IDS = { ms: 23, stroke: 24, hemorrhage: 25, tumor: 26 };
+const ORIENT_LABELS = {
+  axial: ["A", "P", "R", "L"],
+  coronal: ["S", "I", "R", "L"],
+  sagittal: ["S", "I", "A", "P"],
+};
+const TISSUE_COLORS = {
+  1: [0, 200, 255, 0.38],
+  2: [255, 140, 0, 0.35],
+  3: [255, 220, 50, 0.35],
+  4: [255, 255, 80, 0.32],
+  5: [190, 190, 190, 0.35],
+  6: [220, 60, 60, 0.35],
+  11: [255, 30, 30, 0.42],
+  14: [255, 185, 185, 0.35],
+  15: [100, 200, 255, 0.35],
+  23: [56, 189, 248, 0.48],
+  24: [250, 204, 21, 0.48],
+  25: [248, 113, 113, 0.48],
+  26: [74, 222, 128, 0.48],
 };
 
 const canvas = document.getElementById("mri-canvas");
+const simCaption = document.getElementById("sim-caption");
+const viewportTools = document.getElementById("viewport-tools");
+const wlControls = document.getElementById("wl-controls");
+const overlayBtn = document.getElementById("overlay-btn");
+const roiBtn = document.getElementById("roi-btn");
+const compareBtn = document.getElementById("compare-btn");
+const wlResetBtn = document.getElementById("wl-reset-btn");
+const wlWindow = document.getElementById("wl-window");
+const wlLevel = document.getElementById("wl-level");
+const wlWindowVal = document.getElementById("wl-window-val");
+const wlLevelVal = document.getElementById("wl-level-val");
+const compareCard = document.getElementById("compare-card");
+const compareCanvas = document.getElementById("compare-canvas");
+const compareMeta = document.getElementById("compare-meta");
 const kspaceCard = document.getElementById("kspace-card");
 const kspaceCanvas = document.getElementById("kspace-canvas");
 const kspaceMeta = document.getElementById("kspace-meta");
@@ -32,6 +71,7 @@ const anatomyControls = document.getElementById("anatomy-controls");
 const anatomySelect = document.getElementById("anatomy-select");
 const orientField = document.getElementById("orient-field");
 const orientSelect = document.getElementById("orient-select");
+const pathologySelect = document.getElementById("pathology-select");
 const sliceGroup = document.getElementById("slice-group");
 const sliceSlider = document.getElementById("slice-slider");
 const sliceVal = document.getElementById("slice-val");
@@ -49,6 +89,8 @@ const tiSlider = document.getElementById("ti-slider");
 const etlSlider = document.getElementById("etl-slider");
 const dwimodeSelect = document.getElementById("dwimode-select");
 const bvalSlider = document.getElementById("bval-slider");
+const gdSelect = document.getElementById("gd-select");
+const fatsatSelect = document.getElementById("fatsat-select");
 const trVal = document.getElementById("tr-val");
 const teVal = document.getElementById("te-val");
 const faVal = document.getElementById("fa-val");
@@ -82,11 +124,19 @@ const inspSig = document.getElementById("insp-sig");
 
 let currentLabels = null;
 let currentSignal = null;
+let currentDisplayValues = null;
+let currentOrientation = "axial";
 let currentSize = 256;
 let currentTissues = null;
 let seTimer = null;
 let requestId = 0;
 let useCenterSlice = true;
+let showOverlay = false;
+let roiMode = false;
+let roiDragStart = null;
+let roiBox = null;
+let windowWidth = 1.0;
+let windowLevel = 0.5;
 
 function renderFloatToCanvas(targetCanvas, values, size) {
   targetCanvas.width = size;
@@ -114,6 +164,131 @@ function renderFloatToCanvas(targetCanvas, values, size) {
   targetCtx.putImageData(imgData, 0, 0);
 }
 
+function computeRoiStats(box, values, size) {
+  const cx = (box.x0 + box.x1) / 2;
+  const cy = (box.y0 + box.y1) / 2;
+  const ra = Math.max(Math.abs(box.x1 - box.x0) / 2, 1);
+  const rb = Math.max(Math.abs(box.y1 - box.y0) / 2, 1);
+
+  const yStart = Math.max(0, Math.floor(cy - rb));
+  const yEnd = Math.min(size - 1, Math.ceil(cy + rb));
+  const xStart = Math.max(0, Math.floor(cx - ra));
+  const xEnd = Math.min(size - 1, Math.ceil(cx + ra));
+
+  let n = 0;
+  let sum = 0;
+  let sumSq = 0;
+  for (let y = yStart; y <= yEnd; y++) {
+    const dy = (y - cy) / rb;
+    for (let x = xStart; x <= xEnd; x++) {
+      const dx = (x - cx) / ra;
+      if (dx * dx + dy * dy <= 1.0) {
+        const v = values[y * size + x];
+        sum += v;
+        sumSq += v * v;
+        n++;
+      }
+    }
+  }
+  if (n === 0) return null;
+  const mean = sum / n;
+  const sd = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+  return { n, mean, sd, snr: sd > 1e-9 ? mean / sd : 0 };
+}
+
+function drawOrientationLetters(ctx, size, orient) {
+  const letters = ORIENT_LABELS[orient];
+  if (!letters) return;
+  const [top, bottom, left, right] = letters;
+  ctx.save();
+  ctx.font = "bold 12px monospace";
+  ctx.fillStyle = "rgba(224, 242, 254, 0.9)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 3;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillText(top, size / 2, 5);
+  ctx.textBaseline = "bottom";
+  ctx.fillText(bottom, size / 2, size - 5);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(left, 6, size / 2);
+  ctx.textAlign = "right";
+  ctx.fillText(right, size - 6, size / 2);
+  ctx.restore();
+}
+
+function redrawMainViewport() {
+  if (!currentDisplayValues) return;
+  const size = currentSize;
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const imgData = ctx.createImageData(size, size);
+  const out = imgData.data;
+
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < currentDisplayValues.length; i++) {
+    if (currentDisplayValues[i] < min) min = currentDisplayValues[i];
+    if (currentDisplayValues[i] > max) max = currentDisplayValues[i];
+  }
+  const span = max - min || 1;
+  const low = windowLevel - windowWidth / 2;
+  const invWin = 1 / Math.max(windowWidth, 1e-6);
+  const useOverlay = showOverlay && currentLabels && viewSelect.value === "simulate";
+
+  for (let i = 0; i < currentDisplayValues.length; i++) {
+    const norm = (currentDisplayValues[i] - min) / span;
+    const scaled = Math.max(0, Math.min(1, (norm - low) * invWin));
+    const base = Math.round(scaled * 255);
+    let r = base;
+    let g = base;
+    let b = base;
+
+    if (useOverlay) {
+      const tint = TISSUE_COLORS[currentLabels[i]];
+      if (tint) {
+        const a = tint[3];
+        r = Math.round(r * (1 - a) + tint[0] * a);
+        g = Math.round(g * (1 - a) + tint[1] * a);
+        b = Math.round(b * (1 - a) + tint[2] * a);
+      }
+    }
+
+    const p = i * 4;
+    out[p] = r;
+    out[p + 1] = g;
+    out[p + 2] = b;
+    out[p + 3] = 255;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  drawOrientationLetters(ctx, size, currentOrientation);
+
+  if (roiBox && viewSelect.value !== "gradient") {
+    const cx = (roiBox.x0 + roiBox.x1) / 2;
+    const cy = (roiBox.y0 + roiBox.y1) / 2;
+    const ra = Math.max(Math.abs(roiBox.x1 - roiBox.x0) / 2, 1);
+    const rb = Math.max(Math.abs(roiBox.y1 - roiBox.y0) / 2, 1);
+
+    ctx.save();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, ra, rb, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const stats = computeRoiStats(roiBox, currentSignal || currentDisplayValues, size);
+    if (stats) {
+      simCaption.textContent = `ROI (${stats.n} px): Mean ${stats.mean.toFixed(3)} • SD ${stats.sd.toFixed(3)} • SNR ${stats.snr.toFixed(1)}`;
+    }
+  } else {
+    simCaption.textContent = "Hover over the brain to inspect tissue T1 / T2 / PD values.";
+  }
+}
+
 function renderTestGradient() {
   const size = 256;
   const buf = new Float32Array(size * size);
@@ -124,9 +299,13 @@ function renderTestGradient() {
   }
   currentLabels = null;
   currentSignal = null;
+  currentDisplayValues = null;
+  roiBox = null;
+  roiDragStart = null;
   currentSize = size;
   renderFloatToCanvas(canvas, buf, size);
   metaEl.textContent = `TEST GRADIENT • ${size}×${size}`;
+  simCaption.textContent = "Gradient test pattern (offline / diagnostic mode).";
   resetInspector("Gradient test mode");
 }
 
@@ -144,13 +323,16 @@ function decodeBase64Float32(b64) {
 }
 
 function renderTissueTable(tissues, field) {
+  const activeId = PATHOLOGY_IDS[pathologySelect.value];
   tissueFieldLabel.textContent = field;
   tissueTableBody.innerHTML = Object.keys(tissues)
-    .sort((a, b) => Number(a) - Number(b))
-    .map((key) => {
-      const t = tissues[key];
+    .map(Number)
+    .filter((id) => id < 23 || id === activeId)
+    .sort((a, b) => a - b)
+    .map((id) => {
+      const t = tissues[String(id)];
       return `<tr>
-        <td>${key}</td>
+        <td>${id}</td>
         <td>${t.name}</td>
         <td>${t.T1}</td>
         <td>${t.T2}</td>
@@ -377,6 +559,11 @@ function syncParamLabels() {
   anatomyControls.hidden = isGradient;
   orientField.hidden = isGradient || !is3d;
   sliceGroup.hidden = isGradient || !is3d;
+  viewportTools.hidden = isGradient;
+  wlControls.hidden = isGradient;
+  overlayBtn.hidden = viewSelect.value !== "simulate";
+  wlWindowVal.textContent = windowWidth.toFixed(2);
+  wlLevelVal.textContent = windowLevel.toFixed(2);
 
   sliceVal.textContent = `${sliceSlider.value} / ${sliceSlider.max}`;
   trVal.textContent = `${trSlider.value} ms`;
@@ -398,9 +585,10 @@ function syncParamLabels() {
 
 function anatomyQueryParams() {
   const anatomy = anatomySelect.value;
+  const pathology = pathologySelect.value;
   const orient = orientSelect.value;
   const slice = useCenterSlice ? -1 : sliceSlider.value;
-  return `anatomy=${encodeURIComponent(anatomy)}&orientation=${encodeURIComponent(orient)}&slice=${encodeURIComponent(slice)}`;
+  return `anatomy=${encodeURIComponent(anatomy)}&pathology=${encodeURIComponent(pathology)}&orientation=${encodeURIComponent(orient)}&slice=${encodeURIComponent(slice)}`;
 }
 
 async function loadSimulation() {
@@ -414,6 +602,8 @@ async function loadSimulation() {
   const etl = etlSlider.value;
   const bval = bvalSlider.value;
   const dwimode = dwimodeSelect.value;
+  const gd = gdSelect.value;
+  const fatsat = fatsatSelect.value;
   const matrix = matrixSelect.value;
   const kmask = kmaskSelect.value;
   const kfilter = kfilterSelect.value;
@@ -427,7 +617,7 @@ async function loadSimulation() {
   statusEl.textContent = `Simulating ${seq} on Python engine...`;
 
   try {
-    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&etl=${etl}&bval=${bval}&dwimode=${dwimode}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}&motion=${motion}&chem=${chem}&bw=${bw}`;
+    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&etl=${etl}&bval=${bval}&dwimode=${dwimode}&gd=${gd}&fatsat=${fatsat}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}&motion=${motion}&chem=${chem}&bw=${bw}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -437,9 +627,11 @@ async function loadSimulation() {
     currentTissues = data.tissues;
     currentLabels = decodeBase64Uint8(data.labels);
     currentSignal = decodeBase64Float32(data.signal);
+    currentDisplayValues = currentSignal;
+    currentOrientation = data.orientation || "axial";
 
     syncSliceControls(data);
-    renderFloatToCanvas(canvas, currentSignal, currentSize);
+    redrawMainViewport();
     if (data.kspace) {
       renderFloatToCanvas(kspaceCanvas, decodeBase64Float32(data.kspace), currentSize);
       const maskTag = data.kmask !== "full" ? ` • ${data.kmask.toUpperCase()}` : "";
@@ -465,6 +657,12 @@ async function loadSimulation() {
           : `${data.field} • ${planeTag} • DWI • b=${data.bval} s/mm²`;
     } else {
       metaEl.textContent = `${data.field} • ${planeTag} • SE • TR ${data.TR} • TE ${data.TE} ms`;
+    }
+    if (data.gd_dose > 0) {
+      metaEl.textContent += " • +Gd";
+    }
+    if (data.fatsat === "on") {
+      metaEl.textContent += " • FatSat";
     }
     if (data.chem === "on") {
       metaEl.textContent += ` • Shift ${data.chem_shift_px} px`;
@@ -505,7 +703,9 @@ async function loadPhantom() {
     }
 
     syncSliceControls(data);
-    renderFloatToCanvas(canvas, shades, currentSize);
+    currentDisplayValues = shades;
+    currentOrientation = data.orientation || "axial";
+    redrawMainViewport();
     renderTissueTable(currentTissues, data.field);
     metaEl.textContent = `${data.field} • ${formatPlaneTag(data)} • LABELS`;
     statusEl.className = "sim-status is-online";
@@ -555,17 +755,50 @@ function scheduleSliceChange() {
   seTimer = setTimeout(loadActiveView, 30);
 }
 
-canvas.addEventListener("mousemove", (e) => {
-  if (!currentLabels || !currentTissues) return;
+function canvasPixelCoords(e) {
   const rect = canvas.getBoundingClientRect();
-  const x = Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientX - rect.left) / rect.width) * currentSize)));
-  const y = Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientY - rect.top) / rect.height) * currentSize)));
-  const idx = y * currentSize + x;
+  return {
+    x: Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientX - rect.left) / rect.width) * currentSize))),
+    y: Math.max(0, Math.min(currentSize - 1, Math.floor(((e.clientY - rect.top) / rect.height) * currentSize))),
+  };
+}
+
+function resetWindowLevel() {
+  windowWidth = 1.0;
+  windowLevel = 0.5;
+  wlWindow.value = "1.0";
+  wlLevel.value = "0.5";
+  syncParamLabels();
+  redrawMainViewport();
+}
+
+canvas.addEventListener("mousedown", (e) => {
+  if (!roiMode || !currentDisplayValues || viewSelect.value === "gradient") return;
+  const pt = canvasPixelCoords(e);
+  roiDragStart = pt;
+  roiBox = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+  redrawMainViewport();
+});
+
+window.addEventListener("mouseup", () => {
+  roiDragStart = null;
+});
+
+canvas.addEventListener("dblclick", resetWindowLevel);
+
+canvas.addEventListener("mousemove", (e) => {
+  const pt = canvasPixelCoords(e);
+  if (roiMode && roiDragStart) {
+    roiBox = { x0: roiDragStart.x, y0: roiDragStart.y, x1: pt.x, y1: pt.y };
+    redrawMainViewport();
+  }
+  if (!currentLabels || !currentTissues) return;
+  const idx = pt.y * currentSize + pt.x;
   const label = currentLabels[idx];
   const info = currentTissues[String(label)];
   if (!info) return;
 
-  inspXY.textContent = `(${x}, ${y})`;
+  inspXY.textContent = `(${pt.x}, ${pt.y})`;
   inspName.textContent = info.name;
   inspId.textContent = String(label);
   inspT12.textContent = `${info.T1} / ${info.T2} ms`;
@@ -594,6 +827,52 @@ canvas.addEventListener(
   { passive: false }
 );
 
+overlayBtn.addEventListener("click", () => {
+  showOverlay = !showOverlay;
+  overlayBtn.classList.toggle("is-active", showOverlay);
+  redrawMainViewport();
+});
+
+roiBtn.addEventListener("click", () => {
+  roiMode = !roiMode;
+  roiBtn.classList.toggle("is-active", roiMode);
+  if (!roiMode) {
+    roiBox = null;
+    roiDragStart = null;
+    redrawMainViewport();
+  }
+});
+
+compareBtn.addEventListener("click", () => {
+  if (!compareCard.hidden) {
+    compareCard.hidden = true;
+    compareBtn.classList.remove("is-active");
+    compareBtn.textContent = "Pin A (Compare)";
+    return;
+  }
+  compareCanvas.width = canvas.width;
+  compareCanvas.height = canvas.height;
+  compareCanvas.getContext("2d").drawImage(canvas, 0, 0);
+  compareMeta.textContent = metaEl.textContent;
+  compareCard.hidden = false;
+  compareBtn.classList.add("is-active");
+  compareBtn.textContent = "Clear A";
+});
+
+wlResetBtn.addEventListener("click", resetWindowLevel);
+
+wlWindow.addEventListener("input", () => {
+  windowWidth = Number(wlWindow.value);
+  syncParamLabels();
+  redrawMainViewport();
+});
+
+wlLevel.addEventListener("input", () => {
+  windowLevel = Number(wlLevel.value);
+  syncParamLabels();
+  redrawMainViewport();
+});
+
 viewSelect.addEventListener("change", refreshView);
 fieldSelect.addEventListener("change", refreshView);
 anatomySelect.addEventListener("change", () => {
@@ -603,6 +882,13 @@ anatomySelect.addEventListener("change", () => {
 orientSelect.addEventListener("change", () => {
   useCenterSlice = true;
   refreshView();
+});
+pathologySelect.addEventListener("change", loadActiveView);
+gdSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+fatsatSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
 });
 sliceSlider.addEventListener("input", scheduleSliceChange);
 matrixSelect.addEventListener("change", () => {

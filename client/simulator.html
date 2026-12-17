@@ -29,13 +29,13 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 9 &bull; FSE, bSSFP &amp; Diffusion (DWI / ADC)
+          Part 11 &bull; Clinical Viewport Tools
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
           Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Explore SE, Fast Spin Echo (EPG), GRE, bSSFP, Inversion
-          Recovery, and Diffusion (DWI / ADC) across 3D brain planes.
+          viewport. Inspect anatomy with Window/Level, translucent tissue
+          overlays, elliptical ROI stats, and side-by-side A/B compare.
         </p>
       </section>
 
@@ -55,8 +55,48 @@
                   class="sim-canvas"
                 ></canvas>
               </div>
+              <div class="sim-tools-bar" id="viewport-tools">
+                <button type="button" class="sim-tool-btn" id="overlay-btn">Tissue Overlay</button>
+                <button type="button" class="sim-tool-btn" id="roi-btn">ROI Measure</button>
+                <button type="button" class="sim-tool-btn" id="compare-btn">Pin A (Compare)</button>
+                <button type="button" class="sim-tool-btn" id="wl-reset-btn">Reset W/L</button>
+              </div>
+              <div class="sim-wl-row" id="wl-controls">
+                <div class="sim-slider-group">
+                  <div class="sim-slider-head">
+                    <label for="wl-window">Window</label>
+                    <strong id="wl-window-val">1.00</strong>
+                  </div>
+                  <input id="wl-window" type="range" min="0.1" max="2.0" step="0.05" value="1.0" />
+                </div>
+                <div class="sim-slider-group">
+                  <div class="sim-slider-head">
+                    <label for="wl-level">Level</label>
+                    <strong id="wl-level-val">0.50</strong>
+                  </div>
+                  <input id="wl-level" type="range" min="0.0" max="1.0" step="0.02" value="0.5" />
+                </div>
+              </div>
               <div class="image-caption" id="sim-caption">
                 Hover over the brain to inspect tissue T1 / T2 / PD values.
+              </div>
+            </div>
+
+            <div class="scan-viewport sim-compare-card" id="compare-card" hidden>
+              <div class="viewport-bar">
+                <span class="viewport-label">SNAPSHOT A (COMPARE)</span>
+                <span class="viewport-params" id="compare-meta">--</span>
+              </div>
+              <div class="sim-canvas-wrap">
+                <canvas
+                  id="compare-canvas"
+                  width="256"
+                  height="256"
+                  class="sim-canvas"
+                ></canvas>
+              </div>
+              <div class="image-caption">
+                Pinned reference scan for side-by-side comparison.
               </div>
             </div>
 
@@ -152,6 +192,17 @@
                 <option value="sagittal">Sagittal</option>
               </select>
             </div>
+
+            <div class="sim-field" id="pathology-field">
+              <label for="pathology-select">Pathology</label>
+              <select id="pathology-select">
+                <option value="none" selected>None (Normal)</option>
+                <option value="ms">MS Plaques (FLAIR)</option>
+                <option value="stroke">Acute Infarct (DWI)</option>
+                <option value="tumor">Enhancing Tumour (T1+Gd)</option>
+                <option value="hemorrhage">Microhaemorrhage (GRE)</option>
+              </select>
+            </div>
           </div>
 
           <div class="sim-slider-group" id="slice-group">
@@ -234,6 +285,23 @@
                 <strong id="bval-val">1000 s/mm&sup2;</strong>
               </div>
               <input id="bval-slider" type="range" min="0" max="2000" step="100" value="1000" />
+            </div>
+            <div class="sim-controls">
+              <div class="sim-field">
+                <label for="gd-select">Gadolinium (Gd)</label>
+                <select id="gd-select">
+                  <option value="0" selected>Off (0)</option>
+                  <option value="0.1">1&times; Standard (0.1 mmol/kg)</option>
+                  <option value="0.2">2&times; Double (0.2 mmol/kg)</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="fatsat-select">Fat Suppression</label>
+                <select id="fatsat-select">
+                  <option value="off" selected>Off</option>
+                  <option value="on">On (CHESS)</option>
+                </select>
+              </div>
             </div>
             <div class="sim-controls">
               <div class="sim-field">
