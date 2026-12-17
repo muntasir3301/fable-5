@@ -3,9 +3,11 @@
 import numpy as np
 
 
-def calculate_scan_time(TR: float, phase_encodes: int = 256, NEX: float = 1.0) -> float:
-    """Estimate scan time in seconds: (TR * phase_encodes * NEX) / 1000."""
-    return round((TR * phase_encodes * NEX) / 1000.0, 1)
+def calculate_scan_time(
+    TR: float, phase_encodes: int = 256, NEX: float = 1.0, etl: int = 1
+) -> float:
+    """Estimate scan time in seconds: (TR * (phase_encodes / etl) * NEX) / 1000."""
+    return round((TR * (phase_encodes / max(1, etl)) * NEX) / 1000.0, 1)
 
 
 def calculate_metrics(
@@ -14,6 +16,7 @@ def calculate_metrics(
     TR: float,
     phase_encodes: int = 256,
     NEX: float = 1.0,
+    etl: int = 1,
 ) -> dict[str, float]:
     """Compute scan time, WM-GM contrast, and relative SNR from a simulated slice."""
     wm = float(signal_img[labels == 3].mean()) if np.any(labels == 3) else 0.0
@@ -21,7 +24,7 @@ def calculate_metrics(
     csf = float(signal_img[labels == 1].mean()) if np.any(labels == 1) else 0.0
 
     return {
-        "scan_time_sec": calculate_scan_time(TR, phase_encodes, NEX),
+        "scan_time_sec": calculate_scan_time(TR, phase_encodes, NEX, etl),
         "wm_gm_contrast": round(abs(wm - gm), 3),
         "rel_snr": round(wm * float(np.sqrt(NEX)) * 100.0, 1),
         "wm": round(wm, 3),

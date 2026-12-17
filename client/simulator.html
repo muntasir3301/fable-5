@@ -29,13 +29,13 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 8 &bull; 3D Brain &amp; Unified Engine
+          Part 9 &bull; FSE, bSSFP &amp; Diffusion (DWI / ADC)
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
           Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Slice through real 3D brain anatomy in Axial, Coronal, and
-          Sagittal planes through the unified simulation pipeline.
+          viewport. Explore SE, Fast Spin Echo (EPG), GRE, bSSFP, Inversion
+          Recovery, and Diffusion (DWI / ADC) across 3D brain planes.
         </p>
       </section>
 
@@ -167,31 +167,38 @@
               <label for="seq-select">Sequence</label>
               <select id="seq-select">
                 <option value="SE" selected>Spin Echo (SE)</option>
+                <option value="FSE">Fast Spin Echo (FSE)</option>
                 <option value="GRE">Gradient Echo (GRE)</option>
+                <option value="BSSFP">Balanced SSFP (bSSFP)</option>
                 <option value="IR">Inversion Recovery (IR)</option>
+                <option value="DWI">Diffusion (DWI / ADC)</option>
               </select>
             </div>
             <div class="sim-presets">
               <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="500" data-te="15">T1w</button>
               <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="4000" data-te="100">T2w</button>
               <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="3000" data-te="15">PDw</button>
+              <button type="button" class="sim-preset-btn" data-seq="FSE" data-tr="4000" data-te="100" data-etl="16">FSE T2</button>
               <button type="button" class="sim-preset-btn" data-seq="GRE" data-tr="100" data-te="15" data-fa="20">GRE</button>
+              <button type="button" class="sim-preset-btn" data-seq="BSSFP" data-tr="10" data-te="5" data-fa="45">bSSFP</button>
               <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="9000" data-te="100" data-ti="2550">FLAIR</button>
               <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="4000" data-te="40" data-ti="255">STIR</button>
+              <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="dwi">DWI</button>
+              <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="adc">ADC</button>
             </div>
             <div class="sim-slider-group">
               <div class="sim-slider-head">
                 <label for="tr-slider">TR (Repetition Time)</label>
                 <strong id="tr-val">500 ms</strong>
               </div>
-              <input id="tr-slider" type="range" min="20" max="9000" step="10" value="500" />
+              <input id="tr-slider" type="range" min="5" max="9000" step="5" value="500" />
             </div>
             <div class="sim-slider-group">
               <div class="sim-slider-head">
                 <label for="te-slider">TE (Echo Time)</label>
                 <strong id="te-val">15 ms</strong>
               </div>
-              <input id="te-slider" type="range" min="5" max="200" step="5" value="15" />
+              <input id="te-slider" type="range" min="2" max="200" step="1" value="15" />
             </div>
             <div class="sim-slider-group" id="fa-group" hidden>
               <div class="sim-slider-head">
@@ -206,6 +213,27 @@
                 <strong id="ti-val">2550 ms</strong>
               </div>
               <input id="ti-slider" type="range" min="50" max="3500" step="5" value="2550" />
+            </div>
+            <div class="sim-slider-group" id="etl-group" hidden>
+              <div class="sim-slider-head">
+                <label for="etl-slider">Echo Train Length (ETL)</label>
+                <strong id="etl-val">16</strong>
+              </div>
+              <input id="etl-slider" type="range" min="2" max="32" step="2" value="16" />
+            </div>
+            <div class="sim-field" id="dwimode-field" hidden>
+              <label for="dwimode-select">DWI Display</label>
+              <select id="dwimode-select">
+                <option value="dwi" selected>DWI Image</option>
+                <option value="adc">ADC Map</option>
+              </select>
+            </div>
+            <div class="sim-slider-group" id="bval-group" hidden>
+              <div class="sim-slider-head">
+                <label for="bval-slider">b-value</label>
+                <strong id="bval-val">1000 s/mm&sup2;</strong>
+              </div>
+              <input id="bval-slider" type="range" min="0" max="2000" step="100" value="1000" />
             </div>
             <div class="sim-controls">
               <div class="sim-field">
@@ -306,6 +334,10 @@
               <div class="sim-kv">
                 <span>PD</span>
                 <strong id="insp-pd">--</strong>
+              </div>
+              <div class="sim-kv">
+                <span>ADC</span>
+                <strong id="insp-adc">--</strong>
               </div>
               <div class="sim-kv">
                 <span>Signal</span>

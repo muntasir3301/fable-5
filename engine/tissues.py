@@ -41,10 +41,28 @@ TISSUE_PROPERTIES: dict[str, dict[int, dict[str, float]]] = {
 }
 
 
+TISSUE_ADC: dict[int, float] = {
+    0: 0.0,
+    1: 3.0,
+    2: 0.8,
+    3: 0.7,
+    4: 0.05,
+    5: 0.0,
+    6: 1.0,
+    11: 3.0,
+    14: 0.4,
+    15: 1.6,
+}
+
+
 def get_tissues(field: str = "3T") -> dict[int, dict[str, float | str]]:
-    """Return tissue properties combined with names for the requested field strength."""
+    """Return tissue properties combined with names and ADC for the requested field."""
     props = TISSUE_PROPERTIES.get(field, TISSUE_PROPERTIES["3T"])
     return {
-        label: {"name": TISSUE_NAMES[label], **vals}
+        label: {
+            "name": TISSUE_NAMES[label],
+            "ADC": TISSUE_ADC.get(label, 0.0),
+            **vals,
+        }
         for label, vals in props.items()
     }

@@ -41,12 +41,20 @@ const trSlider = document.getElementById("tr-slider");
 const teSlider = document.getElementById("te-slider");
 const faGroup = document.getElementById("fa-group");
 const tiGroup = document.getElementById("ti-group");
+const etlGroup = document.getElementById("etl-group");
+const dwimodeField = document.getElementById("dwimode-field");
+const bvalGroup = document.getElementById("bval-group");
 const faSlider = document.getElementById("fa-slider");
 const tiSlider = document.getElementById("ti-slider");
+const etlSlider = document.getElementById("etl-slider");
+const dwimodeSelect = document.getElementById("dwimode-select");
+const bvalSlider = document.getElementById("bval-slider");
 const trVal = document.getElementById("tr-val");
 const teVal = document.getElementById("te-val");
 const faVal = document.getElementById("fa-val");
 const tiVal = document.getElementById("ti-val");
+const etlVal = document.getElementById("etl-val");
+const bvalVal = document.getElementById("bval-val");
 const presetButtons = document.querySelectorAll(".sim-preset-btn");
 const matrixSelect = document.getElementById("matrix-select");
 const kmaskSelect = document.getElementById("kmask-select");
@@ -69,6 +77,7 @@ const inspId = document.getElementById("insp-id");
 const inspT12 = document.getElementById("insp-t12");
 const inspT2Star = document.getElementById("insp-t2star");
 const inspPd = document.getElementById("insp-pd");
+const inspAdc = document.getElementById("insp-adc");
 const inspSig = document.getElementById("insp-sig");
 
 let currentLabels = null;
@@ -158,6 +167,7 @@ function resetInspector(labelText) {
   inspT12.textContent = "--";
   inspT2Star.textContent = "--";
   inspPd.textContent = "--";
+  inspAdc.textContent = "--";
   inspSig.textContent = "--";
 }
 
@@ -196,7 +206,7 @@ function formatPlaneTag(data) {
   return "2D PHANTOM";
 }
 
-function evalTissueSignal(t, seq, tr, te, fa, ti) {
+function evalTissueSignal(t, seq, tr, te, fa, ti, bval) {
   if (seq === "GRE") {
     const a = (fa * Math.PI) / 180;
     const e1 = Math.exp(-tr / t.T1);
@@ -204,10 +214,22 @@ function evalTissueSignal(t, seq, tr, te, fa, ti) {
     if (Math.abs(denom) < 1e-12) return 0;
     return ((t.PD * Math.sin(a) * (1 - e1)) / denom) * Math.exp(-te / t.T2_star);
   }
+  if (seq === "BSSFP") {
+    const a = (fa * Math.PI) / 180;
+    const e1 = Math.exp(-tr / Math.max(t.T1, 1e-6));
+    const e2 = Math.exp(-tr / Math.max(t.T2, 1e-6));
+    const denom = 1 - (e1 - e2) * Math.cos(a) - e1 * e2;
+    if (Math.abs(denom) < 1e-9) return 0;
+    return ((t.PD * Math.sin(a) * (1 - e1)) / denom) * Math.exp(-te / Math.max(t.T2, 1e-6));
+  }
   if (seq === "IR") {
     return t.PD * Math.abs(1 - 2 * Math.exp(-ti / t.T1) + Math.exp(-tr / t.T1)) * Math.exp(-te / t.T2);
   }
-  return t.PD * (1 - Math.exp(-tr / t.T1)) * Math.exp(-te / t.T2);
+  const se = t.PD * (1 - Math.exp(-tr / t.T1)) * Math.exp(-te / t.T2);
+  if (seq === "DWI") {
+    return se * Math.exp(-bval * (t.ADC || 0) * 1e-3);
+  }
+  return se;
 }
 
 function drawSignalCurve() {
@@ -218,20 +240,21 @@ function drawSignalCurve() {
   const te = Number(teSlider.value);
   const fa = Number(faSlider.value);
   const ti = Number(tiSlider.value);
+  const bval = Number(bvalSlider.value);
 
   let xMin = 5;
   let xMax = 200;
   let activeX = te;
   let unit = "ms";
 
-  if (seq === "GRE") {
+  if (seq === "GRE" || seq === "BSSFP") {
     xMin = 5;
     xMax = 90;
     activeX = fa;
     unit = "°";
     curveAxis.hidden = true;
     curveMeta.hidden = false;
-    curveMeta.textContent = "Signal vs Flip Angle";
+    curveMeta.textContent = seq === "BSSFP" ? "bSSFP vs Flip Angle" : "Signal vs Flip Angle";
   } else if (seq === "IR") {
     xMin = 50;
     xMax = 3500;
@@ -239,6 +262,14 @@ function drawSignalCurve() {
     curveAxis.hidden = true;
     curveMeta.hidden = false;
     curveMeta.textContent = "Signal vs TI";
+  } else if (seq === "DWI") {
+    xMin = 0;
+    xMax = 2000;
+    activeX = bval;
+    unit = "s/mm²";
+    curveAxis.hidden = true;
+    curveMeta.hidden = false;
+    curveMeta.textContent = "DWI Signal vs b-value";
   } else if (curveAxis.value === "tr") {
     xMin = 20;
     xMax = 9000;
@@ -284,6 +315,7 @@ function drawSignalCurve() {
     { id: "1", name: "CSF", color: cCsf, dash: [5, 4] },
   ];
 
+  const isSeLike = seq === "SE" || seq === "FSE";
   const steps = 100;
   for (const item of curves) {
     const tissue = currentTissues[item.id];
@@ -295,11 +327,12 @@ function drawSignalCurve() {
 
     for (let i = 0; i <= steps; i++) {
       const xVal = xMin + ((xMax - xMin) * i) / steps;
-      const pTr = seq === "SE" && curveAxis.value === "tr" ? xVal : tr;
-      const pTe = seq === "SE" && curveAxis.value === "te" ? xVal : te;
-      const pFa = seq === "GRE" ? xVal : fa;
+      const pTr = isSeLike && curveAxis.value === "tr" ? xVal : tr;
+      const pTe = isSeLike && curveAxis.value === "te" ? xVal : te;
+      const pFa = seq === "GRE" || seq === "BSSFP" ? xVal : fa;
       const pTi = seq === "IR" ? xVal : ti;
-      const sig = Math.min(1, Math.max(0, evalTissueSignal(tissue, seq, pTr, pTe, pFa, pTi)));
+      const pBval = seq === "DWI" ? xVal : bval;
+      const sig = Math.min(1, Math.max(0, evalTissueSignal(tissue, seq, pTr, pTe, pFa, pTi, pBval)));
       const px = pad.left + (pw * i) / steps;
       const py = pad.top + ph * (1 - sig);
       if (i === 0) curveCtx.moveTo(px, py);
@@ -350,12 +383,17 @@ function syncParamLabels() {
   teVal.textContent = `${teSlider.value} ms`;
   faVal.textContent = `${faSlider.value}°`;
   tiVal.textContent = `${tiSlider.value} ms`;
+  etlVal.textContent = etlSlider.value;
+  bvalVal.textContent = `${bvalSlider.value} s/mm²`;
   noiseVal.textContent = Number(noiseSlider.value) === 0 ? "0 (Off)" : noiseSlider.value;
   fovVal.textContent = `${fovSlider.value}%`;
   motionVal.textContent = Number(motionSlider.value) === 0 ? "0 (Off)" : motionSlider.value;
   bwSelect.disabled = chemSelect.value !== "on";
-  faGroup.hidden = seq !== "GRE";
+  faGroup.hidden = seq !== "GRE" && seq !== "BSSFP";
   tiGroup.hidden = seq !== "IR";
+  etlGroup.hidden = seq !== "FSE";
+  dwimodeField.hidden = seq !== "DWI";
+  bvalGroup.hidden = seq !== "DWI" || dwimodeSelect.value !== "dwi";
 }
 
 function anatomyQueryParams() {
@@ -373,6 +411,9 @@ async function loadSimulation() {
   const te = teSlider.value;
   const fa = faSlider.value;
   const ti = tiSlider.value;
+  const etl = etlSlider.value;
+  const bval = bvalSlider.value;
+  const dwimode = dwimodeSelect.value;
   const matrix = matrixSelect.value;
   const kmask = kmaskSelect.value;
   const kfilter = kfilterSelect.value;
@@ -386,7 +427,7 @@ async function loadSimulation() {
   statusEl.textContent = `Simulating ${seq} on Python engine...`;
 
   try {
-    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}&motion=${motion}&chem=${chem}&bw=${bw}`;
+    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&etl=${etl}&bval=${bval}&dwimode=${dwimode}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}&motion=${motion}&chem=${chem}&bw=${bw}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -411,8 +452,17 @@ async function loadSimulation() {
     const planeTag = formatPlaneTag(data);
     if (data.sequence === "GRE") {
       metaEl.textContent = `${data.field} • ${planeTag} • GRE • TR ${data.TR} • TE ${data.TE} • FA ${data.FA}°`;
+    } else if (data.sequence === "BSSFP") {
+      metaEl.textContent = `${data.field} • ${planeTag} • bSSFP • TR ${data.TR} • TE ${data.TE} • FA ${data.FA}°`;
+    } else if (data.sequence === "FSE") {
+      metaEl.textContent = `${data.field} • ${planeTag} • FSE • ETL ${data.etl} • TR ${data.TR} • TE ${data.TE} ms`;
     } else if (data.sequence === "IR") {
       metaEl.textContent = `${data.field} • ${planeTag} • IR • TR ${data.TR} • TE ${data.TE} • TI ${data.TI} ms`;
+    } else if (data.sequence === "DWI") {
+      metaEl.textContent =
+        data.dwi_mode === "adc"
+          ? `${data.field} • ${planeTag} • ADC MAP`
+          : `${data.field} • ${planeTag} • DWI • b=${data.bval} s/mm²`;
     } else {
       metaEl.textContent = `${data.field} • ${planeTag} • SE • TR ${data.TR} • TE ${data.TE} ms`;
     }
@@ -521,6 +571,7 @@ canvas.addEventListener("mousemove", (e) => {
   inspT12.textContent = `${info.T1} / ${info.T2} ms`;
   inspT2Star.textContent = `${info.T2_star} ms`;
   inspPd.textContent = info.PD.toFixed(2);
+  inspAdc.textContent = info.ADC != null ? `${info.ADC.toFixed(2)} ×10⁻³` : "--";
   inspSig.textContent = currentSignal ? currentSignal[idx].toFixed(3) : "--";
 });
 
@@ -582,6 +633,12 @@ trSlider.addEventListener("input", scheduleSimulation);
 teSlider.addEventListener("input", scheduleSimulation);
 faSlider.addEventListener("input", scheduleSimulation);
 tiSlider.addEventListener("input", scheduleSimulation);
+etlSlider.addEventListener("input", scheduleSimulation);
+bvalSlider.addEventListener("input", scheduleSimulation);
+dwimodeSelect.addEventListener("change", () => {
+  syncParamLabels();
+  if (viewSelect.value === "simulate") loadSimulation();
+});
 noiseSlider.addEventListener("input", scheduleSimulation);
 fovSlider.addEventListener("input", scheduleSimulation);
 motionSlider.addEventListener("input", scheduleSimulation);
@@ -593,6 +650,9 @@ presetButtons.forEach((btn) => {
     teSlider.value = btn.dataset.te;
     if (btn.dataset.fa) faSlider.value = btn.dataset.fa;
     if (btn.dataset.ti) tiSlider.value = btn.dataset.ti;
+    if (btn.dataset.etl) etlSlider.value = btn.dataset.etl;
+    if (btn.dataset.bval) bvalSlider.value = btn.dataset.bval;
+    if (btn.dataset.dwimode) dwimodeSelect.value = btn.dataset.dwimode;
     syncParamLabels();
     loadSimulation();
   });

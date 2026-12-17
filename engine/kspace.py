@@ -67,9 +67,10 @@ def simulate_kspace(
     nex: int = 1,
     fov_pct: int = 100,
     motion: float = 0.0,
+    fse_blur: float = 0.0,
     seed: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Run FOV wraparound -> 2D FFT -> crop/filter/mask -> motion/noise -> IFFT."""
+    """Run FOV wraparound -> 2D FFT -> crop/filter/mask -> FSE blur/motion/noise -> IFFT."""
     img = apply_fov_wraparound(image, fov_pct)
     n = img.shape[0]
     m = max(16, min(n, int(matrix_size)))
@@ -94,6 +95,10 @@ def simulate_kspace(
             k = np.where(r <= 0.15 * n, k, 0.0)
         else:
             k = np.where(r >= 0.08 * n, k, 0.0)
+
+    if fse_blur > 0.0:
+        ky = np.abs(np.linspace(-1.0, 1.0, n))
+        k = k * np.exp(-fse_blur * ky)[:, None]
 
     if motion > 0.0:
         k = add_motion_artifact(k, amplitude=motion)

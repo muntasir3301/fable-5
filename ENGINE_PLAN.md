@@ -84,3 +84,25 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **What you learn:** Clean separation between anatomy data and the physics pipeline—once `phantom` is decoupled, the same physics chain renders real MRI anatomy in Axial, Coronal, and Sagittal views.
 - **Reference (`mrisim`):** `src/phantom3d.py`, `src/simulator.py` (`Simulator.simulate`)
 - **Verify visually:** Switch orientation (`Axial / Coronal / Sagittal`) and scrub the slice slider to page through real brain anatomy using every sequence, k-space control, and artifact built in Parts 1–7.
+
+---
+
+## Phase 2: Clinical Sequences, Pathology & Viewer Tools
+
+### - [x] Part 9: Advanced Clinical Sequences (FSE, bSSFP & DWI / ADC)
+- **Goal:** Add Fast Spin Echo (EPG echo train + `ky` T2-blur + `ETL` scan-time speedup), Balanced SSFP (`T2/T1` bright-fluid steady state), and Diffusion MRI (`b-value` exponential decay + `ADC` map).
+- **Files added/edited:** `engine/tissues.py`, `engine/signal.py`, `engine/kspace.py`, `engine/metrics.py`, `engine/simulator.py`, `engine/api.py`, `client/simulator.html`, `client/simulator.js`.
+- **Reference (`mrisim`):** `src/fse.py`, `src/signal_engine.py` (`balanced_ssfp_signal`), `src/phantom3d_extended.py` (`simulate_diffusion_3d_slice`, `simulate_adc_map_3d`).
+- **Verify visually:** Switch to **FSE T2** (`ETL=16`) to see `16×` faster scan time; switch to **bSSFP** (`TR=10, TE=5, FA=45°`) for bright CSF and vessels; switch between **DWI** (`b=1000`) and **ADC** map to see CSF attenuate on DWI while remaining highest on ADC.
+
+### - [ ] Part 10: Pathology Demo, Gadolinium Contrast & Fat Suppression
+- **Goal:** Paint focal brain pathologies (MS lesion, acute infarct, enhancing tumor) into the phantom, add Gadolinium `T1` shortening, and support spectral fat saturation (`CHESS`) alongside `STIR`.
+- **Reference (`mrisim`):** `src/tissue_db.py`, `src/simulator.py`.
+
+### - [ ] Part 11: Clinical Viewport Tools (Orientation Letters, Tissue Overlay, Window/Level, ROI & A/B Compare)
+- **Goal:** Add radiological edge labels (`A/P/R/L`, `S/I`), translucent tissue-label overlay, interactive Window/Level contrast controls, ROI mean/SNR readout, and side-by-side A/B comparison.
+- **Reference (`mrisim`):** `src/render_overlay.py`, `web/app.js`.
+
+### - [ ] Part 12: Multi-Region Anatomy (Spine, Knee, Abdomen) & Pyodide Browser Build
+- **Goal:** Support additional 3D anatomical regions and run `engine/` directly inside the browser via Pyodide with zero local backend required.
+- **Reference (`mrisim`):** `src/body_phantoms.py`, `src/web_adapter.py`.

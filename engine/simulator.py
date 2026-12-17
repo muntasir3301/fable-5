@@ -32,6 +32,9 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "TE": 15.0,
     "FA": 30.0,
     "TI": 2550.0,
+    "etl": 16,
+    "bval": 1000.0,
+    "dwi_mode": "dwi",
     "matrix": 256,
     "kfilter": "none",
     "kmask": "full",
@@ -61,11 +64,14 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "slice_idx": slice_idx,
         "size": size,
         "field": p["field"] if p["field"] in TISSUE_PROPERTIES else "3T",
-        "sequence": p["sequence"] if p["sequence"] in ("SE", "GRE", "IR") else "SE",
-        "TR": max(10.0, min(12000.0, float(p["TR"]))),
+        "sequence": p["sequence"] if p["sequence"] in ("SE", "GRE", "IR", "FSE", "BSSFP", "DWI") else "SE",
+        "TR": max(4.0, min(12000.0, float(p["TR"]))),
         "TE": max(1.0, min(500.0, float(p["TE"]))),
         "FA": max(1.0, min(180.0, float(p["FA"]))),
         "TI": max(10.0, min(5000.0, float(p["TI"]))),
+        "etl": max(1, min(32, int(p["etl"]))),
+        "bval": max(0.0, min(2000.0, float(p["bval"]))),
+        "dwi_mode": p["dwi_mode"] if p["dwi_mode"] in ("dwi", "adc") else "dwi",
         "matrix": max(32, min(size, int(p["matrix"]))),
         "kfilter": p["kfilter"] if p["kfilter"] in ("none", "hamming") else "none",
         "kmask": p["kmask"] if p["kmask"] in ("full", "center", "outer") else "full",
@@ -130,12 +136,16 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         TE=p["TE"],
         FA=p["FA"],
         TI=p["TI"],
+        etl=p["etl"],
+        bval=p["bval"],
+        dwi_mode=p["dwi_mode"],
     )
     if p["chem"] == "on":
         image = add_chemical_shift_artifact(
             image, labels, field=p["field"], bandwidth_khz=p["bw"]
         )
 
+    fse_blur = (p["etl"] - 1) * 0.035 if p["sequence"] == "FSE" else 0.0
     recon, k_vis = simulate_kspace(
         image,
         matrix_size=p["matrix"],
@@ -145,11 +155,13 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         nex=p["nex"],
         fov_pct=p["fov"],
         motion=p["motion"],
+        fse_blur=fse_blur,
         seed=p["seed"],
     )
     view_labels = crop_fov_labels(labels, p["fov"])
+    eff_etl = p["etl"] if p["sequence"] == "FSE" else 1
     metrics = calculate_metrics(
-        recon, view_labels, p["TR"], phase_encodes=p["matrix"], NEX=p["nex"]
+        recon, view_labels, p["TR"], phase_encodes=p["matrix"], NEX=p["nex"], etl=eff_etl
     )
     chem_shift_px = (
         round(chemical_shift_pixels(p["field"], p["bw"], p["size"]), 1)
@@ -187,3 +199,13 @@ if __name__ == "__main__":
     res_2d = simulate({"anatomy": "phantom2d", "sequence": "IR", "TR": 9000, "TE": 100, "TI": 2550})
     assert res_2d["signal"].shape == (256, 256)
     print(f"phantom2d FLAIR: WM={res_2d['metrics']['wm']}, CSF={res_2d['metrics']['csf']}")
+
+    for label, extra in [
+        ("FSE", {"sequence": "FSE", "TR": 4000, "TE": 100, "etl": 16}),
+        ("BSSFP", {"sequence": "BSSFP", "TR": 10, "TE": 5, "FA": 45}),
+        ("DWI", {"sequence": "DWI", "TR": 6000, "TE": 80, "bval": 1000, "dwi_mode": "dwi"}),
+        ("ADC", {"sequence": "DWI", "TR": 6000, "TE": 80, "bval": 1000, "dwi_mode": "adc"}),
+    ]:
+        r = simulate(extra)
+        assert not np.isnan(r["signal"]).any()
+        print(f"{label}: WM={r['metrics']['wm']}, CSF={r['metrics']['csf']}, time={r['metrics']['scan_time_sec']}s")
