@@ -29,13 +29,13 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 11 &bull; Clinical Viewport Tools
+          Part 12 &bull; Multi-Region 3D &amp; Pyodide Browser Engine
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
-          Pure Python + NumPy physics engine paired with a live HTML Canvas
-          viewport. Inspect anatomy with Window/Level, translucent tissue
-          overlays, elliptical ROI stats, and side-by-side A/B compare.
+          Pure Python + NumPy MRI simulator running via local Python API or
+          directly inside your browser with Pyodide. Explore Brain, Lumbar
+          Spine, Knee, and Abdomen 3D atlases across clinical sequences.
         </p>
       </section>
 
@@ -179,8 +179,11 @@
             <div class="sim-field">
               <label for="anatomy-select">Anatomy</label>
               <select id="anatomy-select">
-                <option value="brain3d" selected>3D Real Brain</option>
-                <option value="phantom2d">2D Synthetic Phantom</option>
+                <option value="brain3d" selected>Brain (3D Real)</option>
+                <option value="spine3d">Lumbar Spine (3D Real)</option>
+                <option value="knee3d">Knee (3D Real)</option>
+                <option value="abdomen3d">Abdomen (3D Real)</option>
+                <option value="phantom2d">Brain (2D Synthetic)</option>
               </select>
             </div>
 

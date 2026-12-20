@@ -33,6 +33,12 @@ A web-based learning platform for MRI physics, pulse sequence weighting, k-space
 
 Serve the `client/` directory using VS Code **Live Server** or any static file server (for example `npx serve client`) and open `index.html`.
 
+### 3. Run the MRI Physics Simulator
+
+The simulator supports two modes automatically:
+- **Local Python Engine (fastest):** Run `python engine/api.py` (requires `numpy`), then open `client/simulator.html`.
+- **In-Browser Pyodide (zero Python install):** Serve the repository root (for example `npx serve .`) and open `http://localhost:3000/client/simulator.html` — when the local API is offline, the page boots `client/engine-worker.js` with Pyodide + NumPy directly in the browser.
+
 ## API Endpoints
 
 - `GET /api/health` — Server and Supabase config status

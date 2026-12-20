@@ -107,6 +107,8 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/render_overlay.py`, `src/rendering.py` (`measure_stats`), `web/app.js`.
 - **Verify visually:** Toggle **Tissue Overlay** to highlight brain structures/lesions; adjust **Window / Level** sliders (or double-click canvas to reset); toggle **ROI Measure** and drag on the brain to read mean/SD/SNR; click **Pin A (Compare)** then change TR/TE or add Gd to compare side-by-side.
 
-### - [ ] Part 12: Multi-Region Anatomy (Spine, Knee, Abdomen) & Pyodide Browser Build
+### - [x] Part 12: Multi-Region Anatomy (Spine, Knee, Abdomen) & Pyodide Browser Build
 - **Goal:** Support additional 3D anatomical regions and run `engine/` directly inside the browser via Pyodide with zero local backend required.
-- **Reference (`mrisim`):** `src/body_phantoms.py`, `src/web_adapter.py`.
+- **Files added/edited:** `engine/data/*_atlas.npy`, `engine/tissues.py`, `engine/contrast.py`, `engine/volume3d.py`, `engine/metrics.py`, `engine/simulator.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`, `README.md`.
+- **Reference (`mrisim`):** `src/body_phantoms.py`, `src/nifti_region.py`, `src/web_adapter.py`, `web/worker.js`.
+- **Verify visually:** Switch **Anatomy** between **Brain**, **Lumbar Spine**, **Knee**, and **Abdomen** (auto-selecting Sagittal for Spine/Knee and Axial for Brain/Abdomen); run either with `python engine/api.py` or directly in-browser via Pyodide by serving the repo root (`npx serve .` → `/client/simulator.html`).

@@ -7,13 +7,38 @@ const LABEL_SHADES = {
   4: 245,
   5: 35,
   6: 115,
+  7: 135,
+  8: 165,
+  9: 155,
   11: 225,
+  13: 30,
   14: 185,
   15: 90,
+  16: 170,
+  17: 120,
+  18: 45,
+  19: 130,
+  20: 150,
+  21: 125,
+  22: 60,
   23: 175,
   24: 195,
   25: 55,
   26: 215,
+};
+const DEFAULT_ORIENT = {
+  brain3d: "axial",
+  spine3d: "sagittal",
+  knee3d: "sagittal",
+  abdomen3d: "axial",
+  phantom2d: "axial",
+};
+const REGION_TAG = {
+  brain3d: "BRAIN",
+  spine3d: "SPINE",
+  knee3d: "KNEE",
+  abdomen3d: "ABDOMEN",
+  phantom2d: "2D PHANTOM",
 };
 const PATHOLOGY_IDS = { ms: 23, stroke: 24, hemorrhage: 25, tumor: 26 };
 const ORIENT_LABELS = {
@@ -28,9 +53,20 @@ const TISSUE_COLORS = {
   4: [255, 255, 80, 0.32],
   5: [190, 190, 190, 0.35],
   6: [220, 60, 60, 0.35],
+  7: [180, 100, 30, 0.38],
+  8: [160, 80, 200, 0.38],
+  9: [255, 145, 110, 0.38],
   11: [255, 30, 30, 0.42],
+  13: [200, 200, 200, 0.35],
   14: [255, 185, 185, 0.35],
   15: [100, 200, 255, 0.35],
+  16: [50, 230, 100, 0.38],
+  17: [200, 165, 100, 0.35],
+  18: [150, 200, 150, 0.32],
+  19: [255, 200, 100, 0.38],
+  20: [255, 100, 150, 0.38],
+  21: [200, 150, 210, 0.35],
+  22: [90, 120, 130, 0.40],
   23: [56, 189, 248, 0.48],
   24: [250, 204, 21, 0.48],
   25: [248, 113, 113, 0.48],
@@ -71,6 +107,7 @@ const anatomyControls = document.getElementById("anatomy-controls");
 const anatomySelect = document.getElementById("anatomy-select");
 const orientField = document.getElementById("orient-field");
 const orientSelect = document.getElementById("orient-select");
+const pathologyField = document.getElementById("pathology-field");
 const pathologySelect = document.getElementById("pathology-select");
 const sliceGroup = document.getElementById("slice-group");
 const sliceSlider = document.getElementById("slice-slider");
@@ -137,6 +174,11 @@ let roiDragStart = null;
 let roiBox = null;
 let windowWidth = 1.0;
 let windowLevel = 0.5;
+let engineMode = null;
+let engineDetectPromise = null;
+let pyWorker = null;
+let workerSeq = 0;
+const workerPending = new Map();
 
 function renderFloatToCanvas(targetCanvas, values, size) {
   targetCanvas.width = size;
@@ -324,10 +366,11 @@ function decodeBase64Float32(b64) {
 
 function renderTissueTable(tissues, field) {
   const activeId = PATHOLOGY_IDS[pathologySelect.value];
+  const present = currentLabels ? new Set(currentLabels) : null;
   tissueFieldLabel.textContent = field;
   tissueTableBody.innerHTML = Object.keys(tissues)
     .map(Number)
-    .filter((id) => id < 23 || id === activeId)
+    .filter((id) => (present ? present.has(id) : id < 23 || id === activeId))
     .sort((a, b) => a - b)
     .map((id) => {
       const t = tissues[String(id)];
@@ -382,10 +425,9 @@ function syncSliceControls(data) {
 }
 
 function formatPlaneTag(data) {
-  if (data.anatomy === "brain3d") {
-    return `${data.orientation.toUpperCase()} ${data.slice_idx}/${data.max_slice}`;
-  }
-  return "2D PHANTOM";
+  const region = REGION_TAG[data.anatomy] || "BRAIN";
+  if (data.anatomy === "phantom2d") return region;
+  return `${region} ${data.orientation.toUpperCase()} ${data.slice_idx}/${data.max_slice}`;
 }
 
 function evalTissueSignal(t, seq, tr, te, fa, ti, bval) {
@@ -553,11 +595,13 @@ function drawSignalCurve() {
 
 function syncParamLabels() {
   const isGradient = viewSelect.value === "gradient";
-  const is3d = anatomySelect.value === "brain3d";
+  const is3d = anatomySelect.value !== "phantom2d";
+  const isBrain = anatomySelect.value === "brain3d" || anatomySelect.value === "phantom2d";
   const seq = seqSelect.value;
 
   anatomyControls.hidden = isGradient;
   orientField.hidden = isGradient || !is3d;
+  pathologyField.hidden = isGradient || !isBrain;
   sliceGroup.hidden = isGradient || !is3d;
   viewportTools.hidden = isGradient;
   wlControls.hidden = isGradient;
@@ -583,44 +627,116 @@ function syncParamLabels() {
   bvalGroup.hidden = seq !== "DWI" || dwimodeSelect.value !== "dwi";
 }
 
-function anatomyQueryParams() {
-  const anatomy = anatomySelect.value;
-  const pathology = pathologySelect.value;
-  const orient = orientSelect.value;
-  const slice = useCenterSlice ? -1 : sliceSlider.value;
-  return `anatomy=${encodeURIComponent(anatomy)}&pathology=${encodeURIComponent(pathology)}&orientation=${encodeURIComponent(orient)}&slice=${encodeURIComponent(slice)}`;
+async function detectEngine() {
+  if (engineMode) return engineMode;
+  if (engineDetectPromise) return engineDetectPromise;
+
+  engineDetectPromise = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 700);
+    try {
+      const res = await fetch(`${ENGINE_URL}/api/engine/health`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        engineMode = "http";
+        return engineMode;
+      }
+    } catch (err) {
+      clearTimeout(timer);
+    }
+    engineMode = "pyodide";
+    return engineMode;
+  })();
+
+  return engineDetectPromise;
+}
+
+function ensureWorker() {
+  if (pyWorker) return pyWorker;
+  pyWorker = new Worker("engine-worker.js");
+  pyWorker.onmessage = (e) => {
+    const msg = e.data;
+    if (msg.type === "progress") {
+      statusEl.className = "sim-status";
+      statusEl.textContent = msg.msg;
+      return;
+    }
+    if (msg.type === "ready") return;
+    const pending = workerPending.get(msg.id);
+    if (!pending) return;
+    workerPending.delete(msg.id);
+    if (msg.error) pending.reject(new Error(msg.error));
+    else pending.resolve(msg.result);
+  };
+  pyWorker.onerror = (err) => {
+    for (const pending of workerPending.values()) {
+      pending.reject(new Error(err.message || "Pyodide worker failed"));
+    }
+    workerPending.clear();
+  };
+  return pyWorker;
+}
+
+async function callEngine(kind, payload) {
+  const mode = await detectEngine();
+  if (mode === "http") {
+    const qs = new URLSearchParams(payload).toString();
+    const res = await fetch(`${ENGINE_URL}/api/engine/${kind}?${qs}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+  const worker = ensureWorker();
+  const id = ++workerSeq;
+  return new Promise((resolve, reject) => {
+    workerPending.set(id, { resolve, reject });
+    worker.postMessage({ id, type: kind, payload });
+  });
+}
+
+function currentAnatomyPayload() {
+  return {
+    size: 256,
+    field: fieldSelect.value,
+    anatomy: anatomySelect.value,
+    pathology: pathologySelect.value,
+    orientation: orientSelect.value,
+    slice: useCenterSlice ? -1 : Number(sliceSlider.value),
+  };
 }
 
 async function loadSimulation() {
   const req = ++requestId;
-  const field = fieldSelect.value;
   const seq = seqSelect.value;
-  const tr = trSlider.value;
-  const te = teSlider.value;
-  const fa = faSlider.value;
-  const ti = tiSlider.value;
-  const etl = etlSlider.value;
-  const bval = bvalSlider.value;
-  const dwimode = dwimodeSelect.value;
-  const gd = gdSelect.value;
-  const fatsat = fatsatSelect.value;
-  const matrix = matrixSelect.value;
-  const kmask = kmaskSelect.value;
-  const kfilter = kfilterSelect.value;
-  const nex = nexSelect.value;
-  const noise = noiseSlider.value;
-  const fov = fovSlider.value;
-  const motion = motionSlider.value;
-  const chem = chemSelect.value;
-  const bw = bwSelect.value;
   statusEl.className = "sim-status";
-  statusEl.textContent = `Simulating ${seq} on Python engine...`;
+  statusEl.textContent =
+    engineMode === "pyodide"
+      ? `Simulating ${seq} in browser (Pyodide)...`
+      : `Simulating ${seq} on Python engine...`;
 
   try {
-    const url = `${ENGINE_URL}/api/engine/simulate?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}&sequence=${seq}&TR=${tr}&TE=${te}&FA=${fa}&TI=${ti}&etl=${etl}&bval=${bval}&dwimode=${dwimode}&gd=${gd}&fatsat=${fatsat}&matrix=${matrix}&kmask=${kmask}&kfilter=${kfilter}&nex=${nex}&noise=${noise}&fov=${fov}&motion=${motion}&chem=${chem}&bw=${bw}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const payload = {
+      ...currentAnatomyPayload(),
+      sequence: seq,
+      TR: trSlider.value,
+      TE: teSlider.value,
+      FA: faSlider.value,
+      TI: tiSlider.value,
+      etl: etlSlider.value,
+      bval: bvalSlider.value,
+      dwimode: dwimodeSelect.value,
+      gd: gdSelect.value,
+      fatsat: fatsatSelect.value,
+      matrix: matrixSelect.value,
+      kmask: kmaskSelect.value,
+      kfilter: kfilterSelect.value,
+      nex: nexSelect.value,
+      noise: noiseSlider.value,
+      fov: fovSlider.value,
+      motion: motionSlider.value,
+      chem: chemSelect.value,
+      bw: bwSelect.value,
+    };
+    const data = await callEngine("simulate", payload);
     if (req !== requestId) return;
 
     currentSize = data.size;
@@ -669,28 +785,27 @@ async function loadSimulation() {
     }
 
     statusEl.className = "sim-status is-online";
-    statusEl.textContent = `Python engine connected (${data.source})`;
+    statusEl.textContent = `Engine ready (${data.source})`;
     resetInspector("Hover canvas");
   } catch (err) {
     if (req !== requestId) return;
     statusEl.className = "sim-status is-offline";
-    statusEl.textContent = "Python engine offline — run: python engine/api.py";
+    statusEl.textContent = "Engine offline — run python engine/api.py or serve repo root with npx serve .";
     renderTestGradient();
   }
 }
 
 async function loadPhantom() {
   const req = ++requestId;
-  const field = fieldSelect.value;
   currentSignal = null;
   statusEl.className = "sim-status";
-  statusEl.textContent = "Loading phantom from Python engine...";
+  statusEl.textContent =
+    engineMode === "pyodide"
+      ? "Loading phantom in browser (Pyodide)..."
+      : "Loading phantom from Python engine...";
 
   try {
-    const url = `${ENGINE_URL}/api/engine/phantom?size=256&field=${encodeURIComponent(field)}&${anatomyQueryParams()}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await callEngine("phantom", currentAnatomyPayload());
     if (req !== requestId) return;
 
     currentSize = data.size;
@@ -709,12 +824,12 @@ async function loadPhantom() {
     renderTissueTable(currentTissues, data.field);
     metaEl.textContent = `${data.field} • ${formatPlaneTag(data)} • LABELS`;
     statusEl.className = "sim-status is-online";
-    statusEl.textContent = `Python engine connected (${data.source})`;
+    statusEl.textContent = `Engine ready (${data.source})`;
     resetInspector("Hover canvas");
   } catch (err) {
     if (req !== requestId) return;
     statusEl.className = "sim-status is-offline";
-    statusEl.textContent = "Python engine offline — run: python engine/api.py";
+    statusEl.textContent = "Engine offline — run python engine/api.py or serve repo root with npx serve .";
     renderTestGradient();
   }
 }
@@ -815,7 +930,7 @@ canvas.addEventListener("mouseleave", () => {
 canvas.addEventListener(
   "wheel",
   (e) => {
-    if (viewSelect.value === "gradient" || anatomySelect.value !== "brain3d") return;
+    if (viewSelect.value === "gradient" || anatomySelect.value === "phantom2d") return;
     e.preventDefault();
     const max = Number(sliceSlider.max) || 0;
     const step = e.deltaY < 0 ? 1 : -1;
@@ -876,6 +991,7 @@ wlLevel.addEventListener("input", () => {
 viewSelect.addEventListener("change", refreshView);
 fieldSelect.addEventListener("change", refreshView);
 anatomySelect.addEventListener("change", () => {
+  orientSelect.value = DEFAULT_ORIENT[anatomySelect.value] || "axial";
   useCenterSlice = true;
   refreshView();
 });

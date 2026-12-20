@@ -18,15 +18,24 @@ def calculate_metrics(
     NEX: float = 1.0,
     etl: int = 1,
 ) -> dict[str, float]:
-    """Compute scan time, WM-GM contrast, and relative SNR from a simulated slice."""
-    wm = float(signal_img[labels == 3].mean()) if np.any(labels == 3) else 0.0
+    """Compute scan time, tissue contrast, and relative SNR from a simulated slice."""
+    has_wm = bool(np.any(labels == 3))
+    wm = float(signal_img[labels == 3].mean()) if has_wm else 0.0
     gm = float(signal_img[labels == 2].mean()) if np.any(labels == 2) else 0.0
     csf = float(signal_img[labels == 1].mean()) if np.any(labels == 1) else 0.0
 
+    if has_wm:
+        ref = wm
+        contrast = abs(wm - gm)
+    else:
+        fg = signal_img[labels > 0]
+        ref = float(fg.mean()) if fg.size > 0 else 0.0
+        contrast = float(np.percentile(fg, 90) - np.percentile(fg, 10)) if fg.size > 0 else 0.0
+
     return {
         "scan_time_sec": calculate_scan_time(TR, phase_encodes, NEX, etl),
-        "wm_gm_contrast": round(abs(wm - gm), 3),
-        "rel_snr": round(wm * float(np.sqrt(NEX)) * 100.0, 1),
+        "wm_gm_contrast": round(contrast, 3),
+        "rel_snr": round(ref * float(np.sqrt(NEX)) * 100.0, 1),
         "wm": round(wm, 3),
         "gm": round(gm, 3),
         "csf": round(csf, 3),

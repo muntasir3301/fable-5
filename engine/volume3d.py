@@ -1,11 +1,17 @@
-"""3D brain volume loader and multi-planar (Axial, Coronal, Sagittal) slicer."""
+"""Multi-region 3D volume loader and multi-planar (Axial, Coronal, Sagittal) slicer."""
 
 import os
 
 import numpy as np
 
-DATA_PATH = os.path.join(os.path.dirname(__file__), "data", "brainweb_sub04_anat.npy")
-_VOLUME_CACHE: tuple[np.ndarray, str] | None = None
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+REGION_FILES: dict[str, tuple[str, str, bool]] = {
+    "brain3d": ("brainweb_sub04_anat.npy", "BrainWeb 3D", False),
+    "spine3d": ("spine_atlas.npy", "SPIDER Spine 3D", True),
+    "knee3d": ("knee_atlas.npy", "KneeBones 3D", True),
+    "abdomen3d": ("abdomen_atlas.npy", "TotalSeg Abdomen 3D", True),
+}
+_VOLUME_CACHE: dict[str, tuple[np.ndarray, str]] = {}
 
 
 def create_synthetic_3d_brain(shape: tuple[int, int, int] = (128, 128, 128)) -> np.ndarray:
@@ -41,18 +47,27 @@ def create_synthetic_3d_brain(shape: tuple[int, int, int] = (128, 128, 128)) -> 
     return vol
 
 
-def load_brain_volume() -> tuple[np.ndarray, str]:
-    """Load and cache the 3D BrainWeb volume, or fall back to synthetic 3D."""
-    global _VOLUME_CACHE
-    if _VOLUME_CACHE is not None:
-        return _VOLUME_CACHE
+def load_region_volume(region: str = "brain3d") -> tuple[np.ndarray, str]:
+    """Load and cache the requested 3D anatomical atlas, or fall back to synthetic 3D."""
+    key = region if region in REGION_FILES else "brain3d"
+    if key in _VOLUME_CACHE:
+        return _VOLUME_CACHE[key]
 
-    if os.path.exists(DATA_PATH):
-        vol = np.load(DATA_PATH).astype(np.uint8, copy=False)
-        _VOLUME_CACHE = (vol, "BrainWeb 3D")
+    filename, source_label, flip_x = REGION_FILES[key]
+    path = os.path.join(DATA_DIR, filename)
+    if os.path.exists(path):
+        vol = np.load(path).astype(np.uint8, copy=False)
+        if flip_x:
+            vol = np.ascontiguousarray(np.flip(vol, axis=2))
+        _VOLUME_CACHE[key] = (vol, source_label)
     else:
-        _VOLUME_CACHE = (create_synthetic_3d_brain(), "Synthetic 3D")
-    return _VOLUME_CACHE
+        _VOLUME_CACHE[key] = (create_synthetic_3d_brain(), "Synthetic 3D")
+    return _VOLUME_CACHE[key]
+
+
+def load_brain_volume() -> tuple[np.ndarray, str]:
+    """Backward-compatible alias for loading the 3D brain volume."""
+    return load_region_volume("brain3d")
 
 
 def max_slice_index(volume: np.ndarray, orientation: str = "axial") -> int:
@@ -108,10 +123,11 @@ def get_slice(
 
 
 if __name__ == "__main__":
-    vol, source = load_brain_volume()
-    print(f"Loaded {source}: shape={vol.shape}, labels={np.unique(vol).tolist()}")
-    for orient in ("axial", "coronal", "sagittal"):
-        sl, idx, max_idx = get_slice(vol, orient, None, 256)
-        assert sl.shape == (256, 256) and sl.dtype == np.uint8
-        assert int(np.count_nonzero(sl)) > 0
-        print(f"  {orient}: slice {idx}/{max_idx}, nonzero={np.count_nonzero(sl)}")
+    for reg in REGION_FILES:
+        vol, source = load_region_volume(reg)
+        print(f"Loaded {reg} ({source}): shape={vol.shape}, labels={np.unique(vol).tolist()}")
+        for orient in ("axial", "coronal", "sagittal"):
+            sl, idx, max_idx = get_slice(vol, orient, None, 256)
+            assert sl.shape == (256, 256) and sl.dtype == np.uint8
+            assert int(np.count_nonzero(sl)) > 0
+            print(f"  {orient}: slice {idx}/{max_idx}, nonzero={np.count_nonzero(sl)}")

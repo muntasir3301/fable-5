@@ -12,7 +12,7 @@ try:
     from .phantom import create_brain_phantom
     from .signal import simulate_signal
     from .tissues import TISSUE_PROPERTIES, get_tissues
-    from .volume3d import get_slice, load_brain_volume
+    from .volume3d import get_slice, load_region_volume
 except ImportError:
     from artifacts import add_chemical_shift_artifact, chemical_shift_pixels
     from contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
@@ -21,8 +21,9 @@ except ImportError:
     from phantom import create_brain_phantom
     from signal import simulate_signal
     from tissues import TISSUE_PROPERTIES, get_tissues
-    from volume3d import get_slice, load_brain_volume
+    from volume3d import get_slice, load_region_volume
 
+VALID_ANATOMIES = ("brain3d", "spine3d", "knee3d", "abdomen3d", "phantom2d")
 _PATHOLOGY_CACHE: dict[str, np.ndarray] = {}
 
 DEFAULT_PARAMS: dict[str, Any] = {
@@ -65,9 +66,14 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
     raw_slice = p["slice_idx"]
     slice_idx = None if raw_slice is None or int(raw_slice) < 0 else int(raw_slice)
 
+    anatomy = p["anatomy"] if p["anatomy"] in VALID_ANATOMIES else "brain3d"
+    pathology = p["pathology"] if p["pathology"] in ("none", "ms", "stroke", "tumor", "hemorrhage") else "none"
+    if anatomy not in ("brain3d", "phantom2d"):
+        pathology = "none"
+
     return {
-        "anatomy": p["anatomy"] if p["anatomy"] in ("brain3d", "phantom2d") else "brain3d",
-        "pathology": p["pathology"] if p["pathology"] in ("none", "ms", "stroke", "tumor", "hemorrhage") else "none",
+        "anatomy": anatomy,
+        "pathology": pathology,
         "orientation": p["orientation"] if p["orientation"] in ("axial", "coronal", "sagittal") else "axial",
         "slice_idx": slice_idx,
         "size": size,
@@ -104,7 +110,9 @@ def get_anatomy_slice(
 ) -> dict[str, Any]:
     """Return a 2D integer tissue label slice and its anatomical metadata."""
     size = max(64, min(512, int(size)))
-    if pathology not in ("none", "ms", "stroke", "tumor", "hemorrhage"):
+    if anatomy not in VALID_ANATOMIES:
+        anatomy = "brain3d"
+    if pathology not in ("none", "ms", "stroke", "tumor", "hemorrhage") or anatomy not in ("brain3d", "phantom2d"):
         pathology = "none"
 
     if anatomy == "phantom2d":
@@ -121,8 +129,8 @@ def get_anatomy_slice(
             "max_slice": 0,
         }
 
-    vol, source = load_brain_volume()
-    if pathology != "none":
+    vol, source = load_region_volume(anatomy)
+    if anatomy == "brain3d" and pathology != "none":
         if pathology not in _PATHOLOGY_CACHE:
             _PATHOLOGY_CACHE[pathology] = paint_pathology_3d(vol, pathology)
         vol = _PATHOLOGY_CACHE[pathology]
@@ -132,7 +140,7 @@ def get_anatomy_slice(
     labels, idx, max_idx = get_slice(vol, orientation, slice_idx, size)
     return {
         "labels": labels,
-        "anatomy": "brain3d",
+        "anatomy": anatomy,
         "pathology": pathology,
         "source": source,
         "orientation": orientation,
@@ -238,7 +246,11 @@ if __name__ == "__main__":
         ("Tumour+Gd", {"pathology": "tumor", "sequence": "SE", "TR": 500, "TE": 15, "gd_dose": 0.2}),
         ("MS+FLAIR", {"pathology": "ms", "sequence": "IR", "TR": 9000, "TE": 100, "TI": 2550}),
         ("FatSat", {"sequence": "SE", "TR": 500, "TE": 15, "fatsat": "on"}),
+        ("Spine", {"anatomy": "spine3d", "orientation": "sagittal", "sequence": "SE", "TR": 4000, "TE": 100}),
+        ("Knee", {"anatomy": "knee3d", "orientation": "sagittal", "sequence": "SE", "TR": 3000, "TE": 35}),
+        ("Abdomen", {"anatomy": "abdomen3d", "orientation": "axial", "sequence": "SE", "TR": 500, "TE": 15}),
     ]:
         r = simulate(extra)
         assert not np.isnan(r["signal"]).any()
-        print(f"{label}: WM={r['metrics']['wm']}, CSF={r['metrics']['csf']}, time={r['metrics']['scan_time_sec']}s")
+        assert r["metrics"]["rel_snr"] > 0.0
+        print(f"{label}: SNR={r['metrics']['rel_snr']}, contrast={r['metrics']['wm_gm_contrast']}, time={r['metrics']['scan_time_sec']}s")
