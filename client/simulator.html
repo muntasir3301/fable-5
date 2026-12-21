@@ -29,7 +29,7 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 12 &bull; Multi-Region 3D &amp; Pyodide Browser Engine
+          Part 13 &bull; Show-the-Math &amp; Shareable Links
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
@@ -60,6 +60,7 @@
                 <button type="button" class="sim-tool-btn" id="roi-btn">ROI Measure</button>
                 <button type="button" class="sim-tool-btn" id="compare-btn">Pin A (Compare)</button>
                 <button type="button" class="sim-tool-btn" id="wl-reset-btn">Reset W/L</button>
+                <button type="button" class="sim-tool-btn" id="copy-link-btn">Copy Link</button>
               </div>
               <div class="sim-wl-row" id="wl-controls">
                 <div class="sim-slider-group">
@@ -414,6 +415,14 @@
                 <span>Signal</span>
                 <strong id="insp-sig">--</strong>
               </div>
+            </div>
+            <div class="sim-math-box" id="math-box">
+              <div class="sim-math-head">
+                <span>Active Equation</span>
+                <strong id="math-seq">SE</strong>
+              </div>
+              <div class="sim-math-formula" id="math-formula"></div>
+              <div class="sim-math-eval" id="math-eval">Hover over a tissue pixel to plug in values.</div>
             </div>
           </div>
 

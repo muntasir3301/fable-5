@@ -112,3 +112,63 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Files added/edited:** `engine/data/*_atlas.npy`, `engine/tissues.py`, `engine/contrast.py`, `engine/volume3d.py`, `engine/metrics.py`, `engine/simulator.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`, `README.md`.
 - **Reference (`mrisim`):** `src/body_phantoms.py`, `src/nifti_region.py`, `src/web_adapter.py`, `web/worker.js`.
 - **Verify visually:** Switch **Anatomy** between **Brain**, **Lumbar Spine**, **Knee**, and **Abdomen** (auto-selecting Sagittal for Spine/Knee and Axial for Brain/Abdomen); run either with `python engine/api.py` or directly in-browser via Pyodide by serving the repo root (`npx serve .` → `/client/simulator.html`).
+
+---
+
+## Phase 3: Teaching Visuals, Advanced Physics & Platform Integration
+
+### - [x] Part 13: Show-the-Math Pixel Inspector & Shareable URL State
+- **Goal:** Display the active sequence's exact signal equation with hovered pixel values (`T1`, `T2`, `T2*`, `PD`, `TR`, `TE`, `FA`, `TI`) plugged in, and serialize simulator setups into shareable URL query/hash links.
+- **Files to add/edit:** `client/simulator.html`, `client/simulator.js`, `client/style.css`.
+- **What you learn:** How closed-form MRI equations directly produce each pixel's intensity and how stateless URL parameters reproduce an exact scan configuration.
+- **Reference (`mrisim`):** `web/app.js`
+- **Verify visually:** Hover over White Matter, Gray Matter, or CSF to see the substituted formula and resulting intensity; click **Copy Link**, open it in a new tab, and confirm the exact anatomy, sequence, and parameters restore automatically.
+
+### - [ ] Part 14: Live Pulse Sequence Diagram (PSD)
+- **Goal:** Render an interactive timing diagram showing RF pulses, slice/phase/frequency gradients, and echo readout for the active sequence (`SE`, `GRE`, `IR`, `FSE`, `BSSFP`, `DWI`).
+- **Files to add/edit:** `client/psd.js`, `client/simulator.html`, `client/simulator.js`, `client/style.css`.
+- **What you learn:** The physical event order inside a single `TR` (excitation -> inversion/refocusing/diffusion gradients -> readout at `TE`) and how changing timing parameters reshapes the diagram.
+- **Reference (`mrisim`):** `src/psd.py`
+- **Verify visually:** Switch between **SE**, **GRE**, **IR**, **FSE**, **bSSFP**, and **DWI** and verify each sequence draws its distinct pulse/gradient/echo timeline and updates when `TR`, `TE`, `TI`, or `ETL` change.
+
+### - [ ] Part 15: Parallel Imaging (SENSE / GRAPPA) & Partial Fourier
+- **Goal:** Add undersampled phase-encoding acceleration (`R = 2, 3, 4`) with `g · sqrt(R)` SNR penalty and Partial Fourier (`7/8`, `6/8`, `5/8`) k-space truncation with zero-fill / Hermitian symmetry.
+- **Files to add/edit:** `engine/kspace.py`, `engine/metrics.py`, `engine/simulator.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`.
+- **What you learn:** How scanners cut scan time by skipping k-space lines, why acceleration amplifies noise by `g · sqrt(R)`, and how Partial Fourier trades resolution/symmetry for shorter `TR`/`TE`/scan time.
+- **Reference (`mrisim`):** `src/acceleration.py`, `src/kspace.py`
+- **Verify visually:** Increase **Acceleration (`R`)** from `1` to `4` (and toggle **SENSE / GRAPPA**) to watch scan time drop by `R×` while noise/SNR worsens; select **Partial Fourier `5/8`** and inspect the cropped k-space view.
+
+### - [ ] Part 16: B0 Inhomogeneity, Susceptibility Dropout & bSSFP Banding
+- **Goal:** Generate a simple 2D `B0` off-resonance field map to drive GRE `T2*` susceptibility dropout near air/bone boundaries and characteristic dark banding nulls on **bSSFP**.
+- **Files to add/edit:** `engine/b0.py`, `engine/signal.py`, `engine/simulator.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`.
+- **What you learn:** Why magnetic field inhomogeneity (`ΔB0`) destroys signal in gradient-echo sequences and creates phase-null bands at `Δf = ±1 / (2·TR)` in balanced SSFP.
+- **Reference (`mrisim`):** `src/b0.py`, `src/signal_engine.py`
+- **Verify visually:** Enable **B0 Inhomogeneity** on **bSSFP** and sweep `TR` (`4–20 ms`) to watch dark off-resonance bands move and multiply; switch to **GRE** with long `TE` to see localized susceptibility signal loss.
+
+### - [ ] Part 17: Dixon Fat–Water Separation & Quantitative MRI Maps (T1 / T2)
+- **Goal:** Add two-point **Dixon** fat–water separation (in-phase / opposed-phase / water / fat / fat-fraction) and synthetic **qMRI** parameter maps (`T1 Map`, `T2 Map`) derived from multi-acquisition fitting.
+- **Files to add/edit:** `engine/dixon.py`, `engine/qmri.py`, `engine/simulator.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`.
+- **What you learn:** How fat–water phase cycling separates water and fat signals cleanly, and how quantitative maps measure physical tissue values (ms) instead of arbitrary grayscale contrast.
+- **Reference (`mrisim`):** `src/dixon.py`, `src/qmri.py`
+- **Verify visually:** Switch to **Dixon** to inspect **Water**, **Fat**, and **In-/Opposed-Phase** images (note the dark India-ink boundary on opposed-phase); switch to **qMRI T1 / T2 Map** and hover tissues to verify recovered `T1`/`T2` ms values match the tissue table.
+
+### - [ ] Part 18: Interactive 3-Plane Localizer (Axial + Coronal + Sagittal Sync)
+- **Goal:** Add a compact 3-plane scout strip showing **Axial**, **Coronal**, and **Sagittal** reference slices simultaneously with cross-hair slice lines synced to the main viewport.
+- **Files to add/edit:** `engine/volume3d.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`, `client/style.css`.
+- **What you learn:** How real MRI consoles link slice coordinates across all three orthogonal planes so clicking one plane moves the slice inside the 3D volume.
+- **Reference (`mrisim`):** `src/scan_geometry.py`, `web/app.js`
+- **Verify visually:** Load a 3D region (**Brain**, **Spine**, **Knee**, or **Abdomen**), click inside any scout panel, and watch both the crosshair lines and the main MRI viewport jump to the synced slice.
+
+### - [ ] Part 19: Protocol Planner Workspace
+- **Goal:** Build a lightweight scanner-console exam planner (`client/protocol.html`) with predefined clinical exam queues (Brain, Lumbar Spine, Knee, Abdomen), scout prescription, and **Apply & Acquire** powered by the existing engine.
+- **Files to add/edit:** `engine/protocols.py`, `engine/api.py`, `client/protocol.html`, `client/protocol.js`, nav links in `client/*.html`, `client/style.css`.
+- **What you learn:** How a full MRI exam chains multiple sequences together with per-series orientation, slice, FOV, scan time, and SNR tracking.
+- **Reference (`mrisim`):** `src/protocols.py`, `web/protocol.html`, `web/protocol.js`
+- **Verify visually:** Open `protocol.html`, select a **Brain** or **Knee** exam, pick a queued sequence, adjust plane/slice on the scout, click **Apply & Acquire**, and see the rendered series plus total scan time.
+
+### - [ ] Part 20: Live Course & Quiz Integration
+- **Goal:** Connect guided lessons in `course.html` to `simulator.html` via deep links and optionally power `quiz-play.html` questions with live images rendered by the Fable-5 engine.
+- **Files to add/edit:** `client/course.html`, `client/quiz-play.html`, `client/simulator.js`.
+- **What you learn:** Turning the standalone simulation engine into a unified learning platform where reading lessons and quizzes reuse the same live physics engine.
+- **Reference (`mrisim`):** `web/course.js`, `web/quiz.js`
+- **Verify visually:** Click **Try in Simulator** inside a lesson in `course.html` to launch `simulator.html` with that lesson's sequence/parameters pre-loaded; open a scan question in `quiz-play.html` and confirm the live-rendered MRI image displays and grades correctly.

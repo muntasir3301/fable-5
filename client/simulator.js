@@ -81,6 +81,7 @@ const overlayBtn = document.getElementById("overlay-btn");
 const roiBtn = document.getElementById("roi-btn");
 const compareBtn = document.getElementById("compare-btn");
 const wlResetBtn = document.getElementById("wl-reset-btn");
+const copyLinkBtn = document.getElementById("copy-link-btn");
 const wlWindow = document.getElementById("wl-window");
 const wlLevel = document.getElementById("wl-level");
 const wlWindowVal = document.getElementById("wl-window-val");
@@ -158,6 +159,37 @@ const inspT2Star = document.getElementById("insp-t2star");
 const inspPd = document.getElementById("insp-pd");
 const inspAdc = document.getElementById("insp-adc");
 const inspSig = document.getElementById("insp-sig");
+const mathBox = document.getElementById("math-box");
+const mathSeq = document.getElementById("math-seq");
+const mathFormula = document.getElementById("math-formula");
+const mathEval = document.getElementById("math-eval");
+
+const URL_DEFAULTS = {
+  view: "simulate",
+  field: "3T",
+  anatomy: "brain3d",
+  orient: "axial",
+  pathology: "none",
+  seq: "SE",
+  TR: "500",
+  TE: "15",
+  FA: "30",
+  TI: "2550",
+  etl: "16",
+  bval: "1000",
+  dwimode: "dwi",
+  gd: "0",
+  fatsat: "off",
+  matrix: "256",
+  kmask: "full",
+  kfilter: "none",
+  nex: "1",
+  noise: "0",
+  fov: "100",
+  motion: "0",
+  chem: "off",
+  bw: "32",
+};
 
 let currentLabels = null;
 let currentSignal = null;
@@ -394,6 +426,221 @@ function resetInspector(labelText) {
   inspPd.textContent = "--";
   inspAdc.textContent = "--";
   inspSig.textContent = "--";
+  renderMathEquation();
+}
+
+function getFormulaMeta() {
+  const seq = seqSelect.value;
+  if (seq === "GRE") {
+    return {
+      tag: "GRE",
+      formula: "S = PD · sin(α) · (1 − e^(−TR/T1)) / (1 − cos(α)·e^(−TR/T1)) · e^(−TE/T2*)",
+    };
+  }
+  if (seq === "BSSFP") {
+    return {
+      tag: "bSSFP",
+      formula: "S = PD · sin(α) · (1 − E1) / (1 − (E1 − E2)·cos(α) − E1·E2) · e^(−TE/T2)",
+    };
+  }
+  if (seq === "IR") {
+    return {
+      tag: "IR",
+      formula: "S = PD · |1 − 2·e^(−TI/T1) + e^(−TR/T1)| · e^(−TE/T2)",
+    };
+  }
+  if (seq === "DWI") {
+    if (dwimodeSelect.value === "adc") {
+      return { tag: "ADC Map", formula: "ADC = −ln(S(b) / S₀) / b  (×10⁻³ mm²/s)" };
+    }
+    return { tag: "DWI", formula: "S = S_SE(TR, TE) · e^(−b · ADC)" };
+  }
+  if (seq === "FSE") {
+    return {
+      tag: `FSE (ETL ${etlSlider.value})`,
+      formula: "S = PD · (1 − e^(−TR/T1)) · e^(−TE/T2)",
+    };
+  }
+  return { tag: "SE", formula: "S = PD · (1 − e^(−TR/T1)) · e^(−TE/T2)" };
+}
+
+function renderMathEquation(info = null, label = null) {
+  const isSim = viewSelect.value === "simulate";
+  mathBox.hidden = !isSim;
+  if (!isSim) return;
+
+  const { tag, formula } = getFormulaMeta();
+  mathSeq.textContent = tag;
+  mathFormula.textContent = formula;
+
+  if (!info) {
+    mathEval.textContent = "Hover over a tissue pixel to plug in values.";
+    return;
+  }
+  if (!info.PD) {
+    mathEval.textContent = `${info.name}: PD = 0 → S = 0.000`;
+    return;
+  }
+
+  const seq = seqSelect.value;
+  const tr = Number(trSlider.value);
+  const te = Number(teSlider.value);
+  const fa = Number(faSlider.value);
+  const ti = Number(tiSlider.value);
+  const bval = Number(bvalSlider.value);
+  const t1 = Number(info.T1);
+  const t2 = Number(info.T2);
+  const t2s = Number(info.T2_star);
+  const pd = Number(info.PD);
+  const adc = Number(info.ADC || 0);
+  const gdNote = Number(gdSelect.value) > 0 ? ` [+Gd T1=${t1}]` : "";
+  const fatSatApplied = fatsatSelect.value === "on" && label === 4;
+
+  if (seq === "DWI" && dwimodeSelect.value === "adc") {
+    mathEval.textContent = `${info.name}: ADC = ${adc.toFixed(2)} ×10⁻³ mm²/s`;
+    return;
+  }
+
+  let val = evalTissueSignal(info, seq, tr, te, fa, ti, bval);
+  let text = "";
+
+  if (seq === "GRE") {
+    text = `S = ${pd.toFixed(2)}·sin(${fa}°)·(1−e^(−${tr}/${t1})) / (1−cos(${fa}°)·e^(−${tr}/${t1}))·e^(−${te}/${t2s})`;
+  } else if (seq === "BSSFP") {
+    const e1 = Math.exp(-tr / Math.max(t1, 1e-6));
+    const e2 = Math.exp(-tr / Math.max(t2, 1e-6));
+    text = `E1=${e1.toFixed(3)}, E2=${e2.toFixed(3)}, FA=${fa}°, TE=${te}/${t2}`;
+  } else if (seq === "IR") {
+    text = `S = ${pd.toFixed(2)}·|1 − 2·e^(−${ti}/${t1}) + e^(−${tr}/${t1})|·e^(−${te}/${t2})`;
+  } else if (seq === "DWI") {
+    const se = pd * (1 - Math.exp(-tr / t1)) * Math.exp(-te / t2);
+    text = `S = ${se.toFixed(3)}·e^(−${bval}·${adc.toFixed(2)}e⁻³)`;
+  } else {
+    text = `S = ${pd.toFixed(2)}·(1 − e^(−${tr}/${t1}))·e^(−${te}/${t2})`;
+  }
+
+  if (fatSatApplied) {
+    val *= 0.1;
+    text += " × 0.1 (FatSat)";
+  }
+  mathEval.textContent = `${info.name}${gdNote}: ${text} = ${val.toFixed(3)}`;
+}
+
+function buildShareUrl() {
+  const params = new URLSearchParams();
+  const state = {
+    view: viewSelect.value,
+    field: fieldSelect.value,
+    anatomy: anatomySelect.value,
+    orient: orientSelect.value,
+    pathology: pathologySelect.value,
+    seq: seqSelect.value,
+    TR: trSlider.value,
+    TE: teSlider.value,
+    FA: faSlider.value,
+    TI: tiSlider.value,
+    etl: etlSlider.value,
+    bval: bvalSlider.value,
+    dwimode: dwimodeSelect.value,
+    gd: gdSelect.value,
+    fatsat: fatsatSelect.value,
+    matrix: matrixSelect.value,
+    kmask: kmaskSelect.value,
+    kfilter: kfilterSelect.value,
+    nex: nexSelect.value,
+    noise: noiseSlider.value,
+    fov: fovSlider.value,
+    motion: motionSlider.value,
+    chem: chemSelect.value,
+    bw: bwSelect.value,
+  };
+
+  const defaultOrient = DEFAULT_ORIENT[state.anatomy] || "axial";
+  for (const [key, val] of Object.entries(state)) {
+    const def = key === "orient" ? defaultOrient : URL_DEFAULTS[key];
+    if (val !== def) params.set(key, val);
+  }
+  if (state.anatomy !== "phantom2d" && !useCenterSlice) {
+    params.set("slice", sliceSlider.value);
+  }
+
+  const base = window.location.href.split("?")[0].split("#")[0];
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
+function applyUrlState() {
+  const qs = new URLSearchParams(window.location.search);
+  if (!qs.toString()) return;
+
+  const setSelect = (el, val) => {
+    if (val == null) return;
+    if ([...el.options].some((o) => o.value === val)) el.value = val;
+  };
+  const setSlider = (el, val) => {
+    if (val == null || val === "") return;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return;
+    const lo = Number(el.min);
+    const hi = Number(el.max);
+    el.value = String(Math.max(lo, Math.min(hi, n)));
+  };
+
+  const presetName = qs.get("preset");
+  if (presetName) {
+    const target = presetName.trim().toLowerCase();
+    for (const btn of presetButtons) {
+      if (btn.textContent.trim().toLowerCase() === target) {
+        seqSelect.value = btn.dataset.seq;
+        trSlider.value = btn.dataset.tr;
+        teSlider.value = btn.dataset.te;
+        if (btn.dataset.fa) faSlider.value = btn.dataset.fa;
+        if (btn.dataset.ti) tiSlider.value = btn.dataset.ti;
+        if (btn.dataset.etl) etlSlider.value = btn.dataset.etl;
+        if (btn.dataset.bval) bvalSlider.value = btn.dataset.bval;
+        if (btn.dataset.dwimode) dwimodeSelect.value = btn.dataset.dwimode;
+        break;
+      }
+    }
+  }
+
+  setSelect(viewSelect, qs.get("view"));
+  setSelect(fieldSelect, qs.get("field"));
+  setSelect(anatomySelect, qs.get("anatomy"));
+  if (qs.has("anatomy") && !qs.has("orient")) {
+    orientSelect.value = DEFAULT_ORIENT[anatomySelect.value] || "axial";
+  }
+  setSelect(orientSelect, qs.get("orient"));
+  setSelect(pathologySelect, qs.get("pathology"));
+  setSelect(seqSelect, qs.get("seq"));
+  setSlider(trSlider, qs.get("TR"));
+  setSlider(teSlider, qs.get("TE"));
+  setSlider(faSlider, qs.get("FA"));
+  setSlider(tiSlider, qs.get("TI"));
+  setSlider(etlSlider, qs.get("etl"));
+  setSlider(bvalSlider, qs.get("bval"));
+  setSelect(dwimodeSelect, qs.get("dwimode"));
+  setSelect(gdSelect, qs.get("gd"));
+  setSelect(fatsatSelect, qs.get("fatsat"));
+  setSelect(matrixSelect, qs.get("matrix"));
+  setSelect(kmaskSelect, qs.get("kmask"));
+  setSelect(kfilterSelect, qs.get("kfilter"));
+  setSelect(nexSelect, qs.get("nex"));
+  setSlider(noiseSlider, qs.get("noise"));
+  setSlider(fovSlider, qs.get("fov"));
+  setSlider(motionSlider, qs.get("motion"));
+  setSelect(chemSelect, qs.get("chem"));
+  setSelect(bwSelect, qs.get("bw"));
+
+  const rawSlice = qs.get("slice");
+  if (rawSlice !== null && rawSlice !== "") {
+    const n = Math.floor(Number(rawSlice));
+    if (Number.isFinite(n) && n >= 0) {
+      sliceSlider.max = String(Math.max(Number(sliceSlider.max), n));
+      sliceSlider.value = String(n);
+      useCenterSlice = false;
+    }
+  }
 }
 
 function formatScanTime(sec) {
@@ -625,6 +872,7 @@ function syncParamLabels() {
   etlGroup.hidden = seq !== "FSE";
   dwimodeField.hidden = seq !== "DWI";
   bvalGroup.hidden = seq !== "DWI" || dwimodeSelect.value !== "dwi";
+  renderMathEquation();
 }
 
 async function detectEngine() {
@@ -921,6 +1169,7 @@ canvas.addEventListener("mousemove", (e) => {
   inspPd.textContent = info.PD.toFixed(2);
   inspAdc.textContent = info.ADC != null ? `${info.ADC.toFixed(2)} ×10⁻³` : "--";
   inspSig.textContent = currentSignal ? currentSignal[idx].toFixed(3) : "--";
+  renderMathEquation(info, label);
 });
 
 canvas.addEventListener("mouseleave", () => {
@@ -975,6 +1224,24 @@ compareBtn.addEventListener("click", () => {
 });
 
 wlResetBtn.addEventListener("click", resetWindowLevel);
+
+copyLinkBtn.addEventListener("click", async () => {
+  const url = buildShareUrl();
+  try {
+    window.history.replaceState(null, "", url);
+  } catch (err) {
+    /* ignore history restrictions on file:// */
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    copyLinkBtn.textContent = "Copied!";
+    setTimeout(() => {
+      copyLinkBtn.textContent = "Copy Link";
+    }, 1500);
+  } catch (err) {
+    window.prompt("Copy simulator link:", url);
+  }
+});
 
 wlWindow.addEventListener("input", () => {
   windowWidth = Number(wlWindow.value);
@@ -1060,4 +1327,5 @@ presetButtons.forEach((btn) => {
   });
 });
 
+applyUrlState();
 refreshView();

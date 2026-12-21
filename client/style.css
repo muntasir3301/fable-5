@@ -2159,6 +2159,48 @@ footer {
   overflow-wrap: anywhere;
 }
 
+.sim-math-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-viewport);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sim-math-box[hidden] {
+  display: none;
+}
+
+.sim-math-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.sim-math-head strong {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+}
+
+.sim-math-formula {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.sim-math-eval {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
 .sim-table-wrap {
   width: 100%;
   max-width: 100%;
