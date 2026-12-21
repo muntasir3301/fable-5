@@ -97,6 +97,9 @@ const curveCanvas = document.getElementById("curve-canvas");
 const curveCtx = curveCanvas.getContext("2d");
 const curveAxis = document.getElementById("curve-axis");
 const curveMeta = document.getElementById("curve-meta");
+const psdCard = document.getElementById("psd-card");
+const psdCanvas = document.getElementById("psd-canvas");
+const psdMeta = document.getElementById("psd-meta");
 const metricTime = document.getElementById("metric-time");
 const metricContrast = document.getElementById("metric-contrast");
 const metricSnr = document.getElementById("metric-snr");
@@ -873,6 +876,38 @@ function syncParamLabels() {
   dwimodeField.hidden = seq !== "DWI";
   bvalGroup.hidden = seq !== "DWI" || dwimodeSelect.value !== "dwi";
   renderMathEquation();
+  renderPsd();
+}
+
+function renderPsd() {
+  const isSim = viewSelect.value === "simulate";
+  psdCard.hidden = !isSim;
+  if (!isSim || typeof window.drawPulseSequenceDiagram !== "function") return;
+
+  const seq = seqSelect.value;
+  const tr = Number(trSlider.value);
+  const te = Number(teSlider.value);
+  const fa = Number(faSlider.value);
+  const ti = Number(tiSlider.value);
+  const etl = Number(etlSlider.value);
+  const bval = Number(bvalSlider.value);
+
+  if (seq === "GRE") psdMeta.textContent = `GRE • TR ${tr} • TE ${te} • FA ${fa}°`;
+  else if (seq === "BSSFP") psdMeta.textContent = `bSSFP • TR ${tr} • TE ${te} • FA ${fa}°`;
+  else if (seq === "IR") psdMeta.textContent = `IR • TR ${tr} • TE ${te} • TI ${ti} ms`;
+  else if (seq === "FSE") psdMeta.textContent = `FSE • ETL ${etl} • TR ${tr} • TE ${te} ms`;
+  else if (seq === "DWI") psdMeta.textContent = `DWI • TE ${te} ms • b=${bval} s/mm²`;
+  else psdMeta.textContent = `SE • TR ${tr} • TE ${te} ms`;
+
+  window.drawPulseSequenceDiagram(psdCanvas, {
+    sequence: seq,
+    TR: tr,
+    TE: te,
+    FA: fa,
+    TI: ti,
+    etl,
+    bval,
+  });
 }
 
 async function detectEngine() {
@@ -1092,6 +1127,7 @@ function refreshView() {
   seControls.hidden = !isSim;
   kspaceCard.hidden = !isSim;
   curveCard.hidden = !isSim;
+  psdCard.hidden = !isSim;
   if (!isSim) renderMetrics(null);
   syncParamLabels();
   if (viewSelect.value === "gradient") {

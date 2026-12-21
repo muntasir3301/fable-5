@@ -124,7 +124,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `web/app.js`
 - **Verify visually:** Hover over White Matter, Gray Matter, or CSF to see the substituted formula and resulting intensity; click **Copy Link**, open it in a new tab, and confirm the exact anatomy, sequence, and parameters restore automatically.
 
-### - [ ] Part 14: Live Pulse Sequence Diagram (PSD)
+### - [x] Part 14: Live Pulse Sequence Diagram (PSD)
 - **Goal:** Render an interactive timing diagram showing RF pulses, slice/phase/frequency gradients, and echo readout for the active sequence (`SE`, `GRE`, `IR`, `FSE`, `BSSFP`, `DWI`).
 - **Files to add/edit:** `client/psd.js`, `client/simulator.html`, `client/simulator.js`, `client/style.css`.
 - **What you learn:** The physical event order inside a single `TR` (excitation -> inversion/refocusing/diffusion gradients -> readout at `TE`) and how changing timing parameters reshapes the diagram.

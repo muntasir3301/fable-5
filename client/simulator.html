@@ -29,7 +29,7 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 13 &bull; Show-the-Math &amp; Shareable Links
+          Part 14 &bull; Live Pulse Sequence Diagram
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
@@ -149,6 +149,19 @@
                 <strong id="metric-snr">--</strong>
               </div>
             </div>
+          </div>
+
+          <div class="scan-viewport sim-psd-card" id="psd-card">
+            <div class="viewport-bar">
+              <span class="viewport-label">PULSE SEQUENCE DIAGRAM</span>
+              <span class="viewport-params" id="psd-meta">SE &bull; TR 500 &bull; TE 15 ms</span>
+            </div>
+            <canvas
+              id="psd-canvas"
+              width="480"
+              height="220"
+              class="sim-psd-canvas"
+            ></canvas>
           </div>
         </div>
 
@@ -467,6 +480,7 @@
     </footer>
 
     <script src="auth.js"></script>
+    <script src="psd.js"></script>
     <script src="simulator.js"></script>
   </body>
 </html>

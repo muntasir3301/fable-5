@@ -1905,6 +1905,7 @@ footer {
 
 .sim-kspace-card[hidden],
 .sim-curve-card[hidden],
+.sim-psd-card[hidden],
 .sim-compare-card[hidden],
 .sim-tools-bar[hidden],
 .sim-wl-row[hidden],
@@ -1923,7 +1924,8 @@ footer {
   font-size: 11.5px;
 }
 
-.sim-curve-canvas {
+.sim-curve-canvas,
+.sim-psd-canvas {
   width: 100%;
   height: auto;
   display: block;
