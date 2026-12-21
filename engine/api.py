@@ -7,10 +7,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 try:
+    from .protocols import get_protocols
     from .simulator import get_anatomy_slice, simulate
     from .tissues import TISSUE_PROPERTIES, get_tissues
     from .volume3d import get_scout_triad
 except ImportError:
+    from protocols import get_protocols
     from simulator import get_anatomy_slice, simulate
     from tissues import TISSUE_PROPERTIES, get_tissues
     from volume3d import get_scout_triad
@@ -55,6 +57,10 @@ class EngineHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/engine/health":
             self._send_json(200, {"status": "ok", "engine": "fable-5-python"})
+            return
+
+        if parsed.path == "/api/engine/protocols":
+            self._send_json(200, {"protocols": get_protocols()})
             return
 
         if parsed.path not in ("/api/engine/phantom", "/api/engine/simulate", "/api/engine/scouts"):

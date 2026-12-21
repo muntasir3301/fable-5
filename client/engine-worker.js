@@ -15,6 +15,7 @@ const ENGINE_MODULES = [
   "b0.py",
   "metrics.py",
   "contrast.py",
+  "protocols.py",
   "simulator.py",
 ];
 
@@ -30,6 +31,7 @@ let bootPromise = null;
 let runPhantomPy = null;
 let runSimulatePy = null;
 let runScoutsPy = null;
+let runProtocolsPy = null;
 const loadedRegions = new Set();
 
 async function ensureRegionData(anatomy) {
@@ -70,6 +72,7 @@ import base64
 import json
 import sys
 sys.path.insert(0, "/engine")
+from protocols import get_protocols
 from simulator import get_anatomy_slice, simulate
 from tissues import TISSUE_PROPERTIES, get_tissues
 from volume3d import get_scout_triad
@@ -102,6 +105,9 @@ def _run_phantom(payload_json):
         "tissues": {str(k): v for k, v in tissues.items()},
         "labels": base64.b64encode(sl["labels"].tobytes(order="C")).decode("ascii"),
     })
+
+def _run_protocols():
+    return json.dumps({"protocols": get_protocols()})
 
 def _run_scouts(payload_json):
     q = json.loads(payload_json)
@@ -210,6 +216,7 @@ def _run_simulate(payload_json):
   runPhantomPy = pyodide.globals.get("_run_phantom");
   runSimulatePy = pyodide.globals.get("_run_simulate");
   runScoutsPy = pyodide.globals.get("_run_scouts");
+  runProtocolsPy = pyodide.globals.get("_run_protocols");
   self.postMessage({ type: "ready" });
 }
 
@@ -227,7 +234,9 @@ self.onmessage = async (e) => {
         ? runPhantomPy(JSON.stringify(payload))
         : type === "scouts"
           ? runScoutsPy(JSON.stringify(payload))
-          : runSimulatePy(JSON.stringify(payload));
+          : type === "protocols"
+            ? runProtocolsPy()
+            : runSimulatePy(JSON.stringify(payload));
     self.postMessage({ id, result: JSON.parse(jsonStr) });
   } catch (err) {
     self.postMessage({ id, error: err && err.message ? err.message : String(err) });

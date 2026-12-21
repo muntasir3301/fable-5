@@ -159,7 +159,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/scan_geometry.py`, `web/app.js`
 - **Verify visually:** Load a 3D region (**Brain**, **Spine**, **Knee**, or **Abdomen**), click inside any scout panel, and watch both the crosshair lines and the main MRI viewport jump to the synced slice.
 
-### - [ ] Part 19: Protocol Planner Workspace
+### - [x] Part 19: Protocol Planner Workspace
 - **Goal:** Build a lightweight scanner-console exam planner (`client/protocol.html`) with predefined clinical exam queues (Brain, Lumbar Spine, Knee, Abdomen), scout prescription, and **Apply & Acquire** powered by the existing engine.
 - **Files to add/edit:** `engine/protocols.py`, `engine/api.py`, `client/protocol.html`, `client/protocol.js`, nav links in `client/*.html`, `client/style.css`.
 - **What you learn:** How a full MRI exam chains multiple sequences together with per-series orientation, slice, FOV, scan time, and SNR tracking.
