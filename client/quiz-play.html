@@ -55,6 +55,13 @@
                 <span id="scanParams" class="viewport-params"></span>
               </div>
               <img id="scanImg" src="img/quiz-t1.jpg" alt="MRI Scan" class="quiz-scan-img" />
+              <canvas
+                id="scanCanvas"
+                width="256"
+                height="256"
+                class="quiz-scan-img quiz-scan-canvas is-hidden"
+              ></canvas>
+              <div id="scanSource" class="quiz-scan-source">Static reference image</div>
             </div>
 
             <details id="hintBox" class="quiz-hint">
@@ -72,6 +79,9 @@
             <div id="explainBox" class="explanation-box is-hidden">
               <strong id="explainTitle"></strong>
               <p id="explainBody"></p>
+              <a id="explainSimLink" href="simulator.html" class="quiz-sim-link"
+                >Explore this scan in Simulator &rarr;</a
+              >
             </div>
 
             <div class="quiz-nav">
@@ -149,6 +159,7 @@
           correct: 0,
           explanation:
             'Short TR (500 ms) emphasizes T1 recovery differences (bright white matter), while short TE (12 ms) minimizes T2 decay so fluid (CSF) stays dark.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'SE', TR: 500, TE: 12 },
         },
         {
           id: 'q2',
@@ -168,6 +179,7 @@
           correct: 1,
           explanation:
             'Long TR allows full longitudinal recovery (minimizing T1 contrast), while long TE maximizes T2 decay differences so water-rich CSF appears bright.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'FSE', TR: 4200, TE: 105, etl: 16 },
         },
         {
           id: 'q3',
@@ -187,6 +199,7 @@
           correct: 1,
           explanation:
             'FLAIR uses a 180° inversion pulse with TI ≈ 2500 ms to null free fluid (CSF) while keeping long TR/TE sensitivity for bright lesions.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'IR', TR: 9000, TE: 100, TI: 2500, pathology: 'ms' },
         },
         {
           id: 'q4',
@@ -206,6 +219,7 @@
           correct: 1,
           explanation:
             'Paramagnetic Gadolinium shortens the T1 relaxation time of adjacent water protons, producing bright hyperintense enhancement where the blood-brain barrier is disrupted.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'SE', TR: 500, TE: 15, pathology: 'tumor', gd: 0.1 },
         },
         {
           id: 'q5',
@@ -225,6 +239,7 @@
           correct: 0,
           explanation:
             'DWI sensitizes the MRI signal to Brownian motion of water molecules. Cytotoxic cell swelling restricts diffusion, producing a bright signal.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'DWI', TR: 6000, TE: 80, bval: 1000, dwimode: 'dwi', pathology: 'stroke' },
         },
         {
           id: 'q6',
@@ -244,6 +259,7 @@
           correct: 0,
           explanation:
             'Aligning axial brain slices parallel to the AC–PC (bicommissural) line ensures reproducible anatomical orientation across follow-up exams.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'SE', TR: 500, TE: 15 },
         },
         {
           id: 'q7',
@@ -263,6 +279,7 @@
           correct: 1,
           explanation:
             'Patient motion or vascular pulsation introduces phase errors between successive phase-encoding steps, projecting ghost artifacts along the phase-encoding axis.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'SE', TR: 500, TE: 15, motion: 3 },
         },
         {
           id: 'q8',
@@ -282,6 +299,7 @@
           correct: 1,
           explanation:
             'Fat protons precess ~3.5 ppm slower than water protons (~220 Hz at 1.5T), shifting fat pixels along the frequency-encoding direction.',
+          sim: { anatomy: 'brain3d', orientation: 'axial', sequence: 'SE', TR: 500, TE: 15, chem: 'on', bw: 16 },
         },
       ];
 
@@ -304,6 +322,8 @@
         scanLabel: document.getElementById('scanLabel'),
         scanParams: document.getElementById('scanParams'),
         scanImg: document.getElementById('scanImg'),
+        scanCanvas: document.getElementById('scanCanvas'),
+        scanSource: document.getElementById('scanSource'),
         hintBox: document.getElementById('hintBox'),
         hintText: document.getElementById('hintText'),
         questionMeta: document.getElementById('questionMeta'),
@@ -312,6 +332,7 @@
         explainBox: document.getElementById('explainBox'),
         explainTitle: document.getElementById('explainTitle'),
         explainBody: document.getElementById('explainBody'),
+        explainSimLink: document.getElementById('explainSimLink'),
         prevBtn: document.getElementById('prevBtn'),
         nextBtn: document.getElementById('nextBtn'),
         resultTitle: document.getElementById('resultTitle'),
@@ -321,6 +342,174 @@
         retryBtn: document.getElementById('retryBtn'),
         backBtn: document.getElementById('backBtn'),
       };
+
+      const ENGINE_URL = 'http://127.0.0.1:8000';
+      let quizEngineMode = null;
+      let quizEngineDetect = null;
+      let quizWorker = null;
+      let workerSeq = 0;
+      const workerPending = new Map();
+      const simCache = new Map();
+      let scanReqId = 0;
+
+      function decodeBase64Float32(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Float32Array(bytes.buffer);
+      }
+
+      function drawQuizFloat(canvas, values, size) {
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.createImageData(size, size);
+        const out = imgData.data;
+
+        let min = Infinity;
+        let max = -Infinity;
+        for (let i = 0; i < values.length; i++) {
+          if (values[i] < min) min = values[i];
+          if (values[i] > max) max = values[i];
+        }
+        const span = max - min || 1;
+
+        for (let i = 0; i < values.length; i++) {
+          const shade = Math.round(((values[i] - min) / span) * 255);
+          const p = i * 4;
+          out[p] = shade;
+          out[p + 1] = shade;
+          out[p + 2] = shade;
+          out[p + 3] = 255;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      async function detectQuizEngine() {
+        if (quizEngineMode) return quizEngineMode;
+        if (quizEngineDetect) return quizEngineDetect;
+
+        quizEngineDetect = (async () => {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 700);
+          try {
+            const res = await fetch(`${ENGINE_URL}/api/engine/health`, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (res.ok) {
+              quizEngineMode = 'http';
+              return quizEngineMode;
+            }
+          } catch (err) {
+            clearTimeout(timer);
+          }
+          if (window.location.protocol !== 'file:' && typeof Worker !== 'undefined') {
+            quizEngineMode = 'pyodide';
+          } else {
+            quizEngineMode = 'static';
+          }
+          return quizEngineMode;
+        })();
+
+        return quizEngineDetect;
+      }
+
+      function ensureQuizWorker() {
+        if (quizWorker) return quizWorker;
+        quizWorker = new Worker('engine-worker.js');
+        quizWorker.onmessage = (e) => {
+          const msg = e.data;
+          if (msg.type === 'progress') {
+            el.scanSource.textContent = msg.msg;
+            return;
+          }
+          if (msg.type === 'ready') return;
+          const pending = workerPending.get(msg.id);
+          if (!pending) return;
+          workerPending.delete(msg.id);
+          if (msg.error) pending.reject(new Error(msg.error));
+          else pending.resolve(msg.result);
+        };
+        quizWorker.onerror = (err) => {
+          for (const pending of workerPending.values()) {
+            pending.reject(new Error(err.message || 'Pyodide worker failed'));
+          }
+          workerPending.clear();
+        };
+        return quizWorker;
+      }
+
+      async function callQuizSim(sim) {
+        const mode = await detectQuizEngine();
+        const payload = { size: 256, field: '3T', ...sim };
+        if (mode === 'http') {
+          const qs = new URLSearchParams(payload).toString();
+          const res = await fetch(`${ENGINE_URL}/api/engine/simulate?${qs}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        }
+        const worker = ensureQuizWorker();
+        const id = ++workerSeq;
+        return new Promise((resolve, reject) => {
+          workerPending.set(id, { resolve, reject });
+          worker.postMessage({ id, kind: 'simulate', payload });
+        });
+      }
+
+      function buildQuizSimUrl(sim) {
+        const params = new URLSearchParams();
+        for (const [k, v] of Object.entries(sim)) {
+          const key = k === 'sequence' ? 'seq' : k === 'orientation' ? 'orient' : k;
+          params.set(key, String(v));
+        }
+        params.set('from', 'quiz');
+        params.set('topic', activeTopic);
+        return `simulator.html?${params.toString()}`;
+      }
+
+      async function renderLiveScan(q) {
+        const req = ++scanReqId;
+        el.scanImg.src = q.img;
+        el.scanImg.alt = `${q.label} MRI Scan`;
+        el.scanImg.classList.remove('is-hidden');
+        el.scanCanvas.classList.add('is-hidden');
+
+        if (!q.sim) {
+          el.scanSource.textContent = 'Static reference image';
+          return;
+        }
+
+        if (simCache.has(q.id)) {
+          const cached = simCache.get(q.id);
+          drawQuizFloat(el.scanCanvas, cached.signal, cached.size);
+          el.scanImg.classList.add('is-hidden');
+          el.scanCanvas.classList.remove('is-hidden');
+          el.scanSource.textContent = `Live Fable-5 engine • ${cached.source}`;
+          return;
+        }
+
+        el.scanSource.textContent = 'Rendering live scan...';
+        try {
+          const mode = await detectQuizEngine();
+          if (req !== scanReqId) return;
+          if (mode === 'static') {
+            el.scanSource.textContent =
+              'Static reference image (run python engine/api.py for live scans)';
+            return;
+          }
+          const data = await callQuizSim(q.sim);
+          if (req !== scanReqId) return;
+          const signal = decodeBase64Float32(data.signal);
+          const source = data.source || 'Python engine';
+          simCache.set(q.id, { signal, size: data.size, source });
+          drawQuizFloat(el.scanCanvas, signal, data.size);
+          el.scanImg.classList.add('is-hidden');
+          el.scanCanvas.classList.remove('is-hidden');
+          el.scanSource.textContent = `Live Fable-5 engine • ${source}`;
+        } catch (err) {
+          if (req !== scanReqId) return;
+          el.scanSource.textContent = 'Static reference image (engine offline)';
+        }
+      }
 
       const letters = ['A', 'B', 'C', 'D'];
       el.crumbTopic.textContent = TOPICS[activeTopic];
@@ -369,8 +558,7 @@
 
         el.scanLabel.textContent = q.label;
         el.scanParams.textContent = q.params;
-        el.scanImg.src = q.img;
-        el.scanImg.alt = `${q.label} MRI Scan`;
+        renderLiveScan(q);
         el.hintBox.open = false;
         el.hintText.textContent = q.hint;
 
@@ -406,6 +594,7 @@
             ? `Correct! (${letters[q.correct]}) ${q.options[q.correct]}`
             : `Correct Answer: (${letters[q.correct]}) ${q.options[q.correct]}`;
           el.explainBody.textContent = q.explanation;
+          el.explainSimLink.href = buildQuizSimUrl(q.sim);
         } else {
           el.explainBox.classList.add('is-hidden');
         }

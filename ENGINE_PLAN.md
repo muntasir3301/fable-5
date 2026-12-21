@@ -166,7 +166,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/protocols.py`, `web/protocol.html`, `web/protocol.js`
 - **Verify visually:** Open `protocol.html`, select a **Brain** or **Knee** exam, pick a queued sequence, adjust plane/slice on the scout, click **Apply & Acquire**, and see the rendered series plus total scan time.
 
-### - [ ] Part 20: Live Course & Quiz Integration
+### - [x] Part 20: Live Course & Quiz Integration
 - **Goal:** Connect guided lessons in `course.html` to `simulator.html` via deep links and optionally power `quiz-play.html` questions with live images rendered by the Fable-5 engine.
 - **Files to add/edit:** `client/course.html`, `client/quiz-play.html`, `client/simulator.js`.
 - **What you learn:** Turning the standalone simulation engine into a unified learning platform where reading lessons and quizzes reuse the same live physics engine.

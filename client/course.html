@@ -57,7 +57,10 @@
         </details>
 
         <div class="btn-group">
-          <a id="quizLink" href="quiz.html" class="btn btn-primary"
+          <a id="simLink" href="simulator.html" class="btn btn-primary"
+            >Try in Simulator &rarr;</a
+          >
+          <a id="quizLink" href="quiz.html" class="btn btn-secondary"
             >Practice Related Quiz &rarr;</a
           >
           <a id="refLink" href="reference.html" class="btn btn-secondary"
@@ -139,6 +142,7 @@
           ],
           topic: 'all',
           ref: '#t1',
+          sim: 'anatomy=brain3d&seq=SE&TR=500&TE=15',
         },
         {
           id: '1.2',
@@ -163,6 +167,7 @@
           ],
           topic: 'weighting',
           ref: '#t1',
+          sim: 'anatomy=brain3d&seq=SE&TR=4000&TE=100',
         },
         {
           id: '1.3',
@@ -190,6 +195,7 @@
           ],
           topic: 'weighting',
           ref: '#k-space',
+          sim: 'anatomy=brain3d&field=1.5T&seq=SE&TR=500&TE=15',
         },
         {
           id: '2.1',
@@ -217,6 +223,7 @@
           ],
           topic: 'weighting',
           ref: '#spin-vs-gradient',
+          sim: 'anatomy=brain3d&seq=FSE&TR=4000&TE=100&etl=16',
         },
         {
           id: '2.2',
@@ -244,6 +251,7 @@
           ],
           topic: 'weighting',
           ref: '#spin-vs-gradient',
+          sim: 'anatomy=brain3d&seq=GRE&TR=100&TE=15&FA=20&pathology=hemorrhage',
         },
         {
           id: '2.3',
@@ -271,6 +279,7 @@
           ],
           topic: 'ir',
           ref: '#flair',
+          sim: 'anatomy=brain3d&seq=IR&TR=9000&TE=100&TI=2550&pathology=ms',
         },
         {
           id: '3.1',
@@ -298,6 +307,7 @@
           ],
           topic: 'ir',
           ref: '#t1',
+          sim: 'anatomy=brain3d&seq=SE&TR=500&TE=15&pathology=tumor&gd=0.1',
         },
         {
           id: '3.2',
@@ -325,6 +335,7 @@
           ],
           topic: 'diffusion',
           ref: '#k-space',
+          sim: 'anatomy=brain3d&seq=SE&TR=4000&TE=100&kmask=center',
         },
         {
           id: '4.1',
@@ -352,6 +363,7 @@
           ],
           topic: 'artifacts',
           ref: '#motion-ghosting',
+          sim: 'anatomy=brain3d&seq=SE&TR=500&TE=15&motion=3',
         },
         {
           id: '4.2',
@@ -379,6 +391,7 @@
           ],
           topic: 'artifacts',
           ref: '#chemical-shift',
+          sim: 'anatomy=brain3d&seq=SE&TR=500&TE=15&chem=on&bw=16',
         },
       ];
 
@@ -420,6 +433,7 @@
                 <div class="compare-row"><span>Fat / White Matter</span><span class="signal-bright">BRIGHT</span></div>
               </div>
               <p class="compare-timing">Short TR (&lt; 600 ms) &bull; Short TE (&lt; 20 ms)</p>
+              <a href="simulator.html?anatomy=brain3d&amp;seq=SE&amp;TR=500&amp;TE=15&amp;from=course&amp;lesson=1.2" class="compare-sim-link">Try T1w in Simulator &rarr;</a>
             </div>
             <div class="lesson-compare-col">
               <div class="scan-viewport">
@@ -435,6 +449,7 @@
                 <div class="compare-row"><span>Fat / White Matter</span><span class="signal-mid">DARK / INTERMEDIATE</span></div>
               </div>
               <p class="compare-timing">Long TR (&gt; 2000 ms) &bull; Long TE (&gt; 80 ms)</p>
+              <a href="simulator.html?anatomy=brain3d&amp;seq=SE&amp;TR=4000&amp;TE=100&amp;from=course&amp;lesson=1.2" class="compare-sim-link">Try T2w in Simulator &rarr;</a>
             </div>
           </div>`;
       } else {
@@ -455,6 +470,8 @@
         .map((f) => `<div class="formula-card"><strong>${f.name}</strong><code>${f.code}</code></div>`)
         .join('');
 
+      document.getElementById('simLink').href =
+        `simulator.html?${lesson.sim}&from=course&lesson=${encodeURIComponent(lesson.id)}`;
       document.getElementById('quizLink').href = `quiz-play.html?topic=${lesson.topic}`;
       document.getElementById('refLink').href = `reference.html${lesson.ref}`;
 

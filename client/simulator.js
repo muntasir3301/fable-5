@@ -117,6 +117,7 @@ const metricContrast = document.getElementById("metric-contrast");
 const metricSnr = document.getElementById("metric-snr");
 const metaEl = document.getElementById("sim-meta");
 const statusEl = document.getElementById("engine-status");
+const simContextBar = document.getElementById("sim-context-bar");
 const viewSelect = document.getElementById("view-mode");
 const fieldSelect = document.getElementById("field-select");
 const anatomyControls = document.getElementById("anatomy-controls");
@@ -735,6 +736,33 @@ function applyUrlState() {
       sliceSlider.value = String(n);
       useCenterSlice = false;
     }
+  }
+
+  const from = qs.get("from");
+  if (simContextBar && from === "course") {
+    const lessonId = qs.get("lesson") || "";
+    if (/^[0-9.]+$/.test(lessonId)) {
+      simContextBar.textContent = "";
+      const label = document.createElement("span");
+      label.textContent = `Loaded from Lesson ${lessonId}`;
+      const back = document.createElement("a");
+      back.href = `course.html?lesson=${encodeURIComponent(lessonId)}`;
+      back.textContent = "← Back to Lesson";
+      simContextBar.append(label, back);
+      simContextBar.hidden = false;
+    }
+  } else if (simContextBar && from === "quiz") {
+    const allowedTopics = ["all", "weighting", "ir", "diffusion", "artifacts"];
+    const rawTopic = qs.get("topic") || "all";
+    const safeTopic = allowedTopics.includes(rawTopic) ? rawTopic : "all";
+    simContextBar.textContent = "";
+    const label = document.createElement("span");
+    label.textContent = "Loaded from Interactive Quiz";
+    const back = document.createElement("a");
+    back.href = `quiz-play.html?topic=${encodeURIComponent(safeTopic)}`;
+    back.textContent = "← Back to Quiz";
+    simContextBar.append(label, back);
+    simContextBar.hidden = false;
   }
 }
 
