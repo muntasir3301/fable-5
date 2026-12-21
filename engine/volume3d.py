@@ -12,6 +12,40 @@ REGION_FILES: dict[str, tuple[str, str, bool]] = {
     "abdomen3d": ("abdomen_atlas.npy", "TotalSeg Abdomen 3D", True),
 }
 _VOLUME_CACHE: dict[str, tuple[np.ndarray, str]] = {}
+_SCOUT_LUT: np.ndarray | None = None
+
+
+def _build_scout_lut() -> np.ndarray:
+    """Build a cached T1w-like uint8 lookup table for instant scout rendering."""
+    global _SCOUT_LUT
+    if _SCOUT_LUT is not None:
+        return _SCOUT_LUT
+    try:
+        from .signal import spin_echo_signal
+        from .tissues import get_tissues
+    except ImportError:
+        from signal import spin_echo_signal
+        from tissues import get_tissues
+
+    tissues = get_tissues("3T")
+    vals = np.zeros(256, dtype=np.float32)
+    for label_id, props in tissues.items():
+        if props["PD"] == 0.0:
+            continue
+        vals[label_id] = spin_echo_signal(
+            float(props["T1"]), float(props["T2"]), float(props["PD"]), 500.0, 15.0
+        )
+    vmax = float(vals.max()) or 1.0
+    _SCOUT_LUT = np.clip((vals / vmax) * 255.0, 0, 255).astype(np.uint8)
+    return _SCOUT_LUT
+
+
+def _slice_fit_box(h: int, w: int, size: int) -> list[float]:
+    """Return normalized [x, y, w, h] box matching fit_slice_square placement."""
+    side = float(max(h, w, size))
+    y0 = (side - h) // 2
+    x0 = (side - w) // 2
+    return [x0 / side, y0 / side, w / side, h / side]
 
 
 def create_synthetic_3d_brain(shape: tuple[int, int, int] = (128, 128, 128)) -> np.ndarray:
@@ -122,6 +156,42 @@ def get_slice(
     return fit_slice_square(raw, size), idx, max_idx
 
 
+def get_scout_triad(
+    region: str = "brain3d",
+    z: int | None = None,
+    y: int | None = None,
+    x: int | None = None,
+    size: int = 128,
+) -> dict:
+    """Return Axial, Coronal, and Sagittal T1w-like scout images plus placement boxes."""
+    size = max(64, min(256, int(size)))
+    key = region if region in REGION_FILES else "brain3d"
+    vol, source = load_region_volume(key)
+    nz, ny, nx = vol.shape
+
+    cz = nz // 2 if z is None or z < 0 else max(0, min(nz - 1, int(z)))
+    cy = ny // 2 if y is None or y < 0 else max(0, min(ny - 1, int(y)))
+    cx = nx // 2 if x is None or x < 0 else max(0, min(nx - 1, int(x)))
+    lut = _build_scout_lut()
+
+    ax, _, _ = get_slice(vol, "axial", cz, size)
+    cor, _, _ = get_slice(vol, "coronal", cy, size)
+    sag, _, _ = get_slice(vol, "sagittal", cx, size)
+
+    return {
+        "anatomy": key,
+        "source": source,
+        "size": size,
+        "shape": [nz, ny, nx],
+        "coords": {"axial": cz, "coronal": cy, "sagittal": cx},
+        "planes": {
+            "axial": {"image": lut[ax], "box": _slice_fit_box(ny, nx, size)},
+            "coronal": {"image": lut[cor], "box": _slice_fit_box(nz, nx, size)},
+            "sagittal": {"image": lut[sag], "box": _slice_fit_box(nz, ny, size)},
+        },
+    }
+
+
 if __name__ == "__main__":
     for reg in REGION_FILES:
         vol, source = load_region_volume(reg)
@@ -131,3 +201,9 @@ if __name__ == "__main__":
             assert sl.shape == (256, 256) and sl.dtype == np.uint8
             assert int(np.count_nonzero(sl)) > 0
             print(f"  {orient}: slice {idx}/{max_idx}, nonzero={np.count_nonzero(sl)}")
+
+    triad = get_scout_triad("brain3d", size=128)
+    for plane in ("axial", "coronal", "sagittal"):
+        img = triad["planes"][plane]["image"]
+        assert img.shape == (128, 128) and img.dtype == np.uint8 and np.any(img > 0)
+    print(f"get_scout_triad OK: shape={triad['shape']}, coords={triad['coords']}")

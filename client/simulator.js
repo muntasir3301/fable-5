@@ -100,6 +100,18 @@ const curveMeta = document.getElementById("curve-meta");
 const psdCard = document.getElementById("psd-card");
 const psdCanvas = document.getElementById("psd-canvas");
 const psdMeta = document.getElementById("psd-meta");
+const localizerCard = document.getElementById("localizer-card");
+const scoutTabs = document.querySelectorAll(".sim-scout-tab");
+const scoutCanvases = {
+  axial: document.getElementById("scout-axial"),
+  coronal: document.getElementById("scout-coronal"),
+  sagittal: document.getElementById("scout-sagittal"),
+};
+const scoutVals = {
+  axial: document.getElementById("scout-val-axial"),
+  coronal: document.getElementById("scout-val-coronal"),
+  sagittal: document.getElementById("scout-val-sagittal"),
+};
 const metricTime = document.getElementById("metric-time");
 const metricContrast = document.getElementById("metric-contrast");
 const metricSnr = document.getElementById("metric-snr");
@@ -229,6 +241,16 @@ let engineDetectPromise = null;
 let pyWorker = null;
 let workerSeq = 0;
 const workerPending = new Map();
+const scoutState = {
+  anatomy: null,
+  size: 128,
+  shape: [181, 217, 181],
+  coords: { axial: 90, coronal: 108, sagittal: 90 },
+  images: {},
+  boxes: {},
+};
+let scoutDragPlane = null;
+let scoutTimer = null;
 
 function renderFloatToCanvas(targetCanvas, values, size) {
   targetCanvas.width = size;
@@ -742,6 +764,181 @@ function syncSliceControls(data) {
     sliceVal.textContent = `${data.slice_idx} / ${data.max_slice}`;
   }
   useCenterSlice = false;
+  if (data.anatomy && data.anatomy !== "phantom2d") {
+    scoutState.coords[data.orientation] = data.slice_idx;
+    if (scoutState.anatomy !== data.anatomy) {
+      loadScouts(false);
+    } else {
+      redrawScouts();
+    }
+  }
+}
+
+function drawScoutPanel(plane) {
+  const sc = scoutCanvases[plane];
+  const img = scoutState.images[plane];
+  const box = scoutState.boxes[plane];
+  if (!sc || !img || !box) return;
+
+  const size = scoutState.size;
+  sc.width = size;
+  sc.height = size;
+  const sctx = sc.getContext("2d");
+  const imgData = sctx.createImageData(size, size);
+  const out = imgData.data;
+  for (let i = 0; i < img.length; i++) {
+    const v = img[i];
+    const p = i * 4;
+    out[p] = v;
+    out[p + 1] = v;
+    out[p + 2] = v;
+    out[p + 3] = 255;
+  }
+  sctx.putImageData(imgData, 0, 0);
+
+  const [nz, ny, nx] = scoutState.shape;
+  const [bx, by, bw, bh] = box;
+  const cz = scoutState.coords.axial;
+  const cy = scoutState.coords.coronal;
+  const cx = scoutState.coords.sagittal;
+
+  let vx = 0;
+  let hy = 0;
+  let vPlane = "sagittal";
+  let hPlane = "coronal";
+
+  if (plane === "axial") {
+    vx = (bx + (cx / Math.max(1, nx - 1)) * bw) * size;
+    hy = (by + (1 - cy / Math.max(1, ny - 1)) * bh) * size;
+    vPlane = "sagittal";
+    hPlane = "coronal";
+  } else if (plane === "coronal") {
+    vx = (bx + (cx / Math.max(1, nx - 1)) * bw) * size;
+    hy = (by + (1 - cz / Math.max(1, nz - 1)) * bh) * size;
+    vPlane = "sagittal";
+    hPlane = "axial";
+  } else {
+    vx = (bx + (1 - cy / Math.max(1, ny - 1)) * bw) * size;
+    hy = (by + (1 - cz / Math.max(1, nz - 1)) * bh) * size;
+    vPlane = "coronal";
+    hPlane = "axial";
+  }
+
+  const cs = getComputedStyle(document.documentElement);
+  const cActive = cs.getPropertyValue("--accent-cyan").trim();
+  const cOther = cs.getPropertyValue("--text-muted").trim();
+  const activeOrient = orientSelect.value;
+
+  const drawLine = (x0, y0, x1, y1, isActive) => {
+    sctx.save();
+    sctx.strokeStyle = isActive ? cActive : cOther;
+    sctx.lineWidth = isActive ? 1.5 : 1;
+    sctx.setLineDash(isActive ? [] : [3, 3]);
+    sctx.beginPath();
+    sctx.moveTo(x0, y0);
+    sctx.lineTo(x1, y1);
+    sctx.stroke();
+    sctx.restore();
+  };
+
+  drawLine(vx, 0, vx, size, activeOrient === vPlane);
+  drawLine(0, hy, size, hy, activeOrient === hPlane);
+}
+
+function redrawScouts() {
+  const [nz, ny, nx] = scoutState.shape;
+  const maxes = { axial: nz - 1, coronal: ny - 1, sagittal: nx - 1 };
+  const activeOrient = orientSelect.value;
+
+  for (const plane of ["axial", "coronal", "sagittal"]) {
+    drawScoutPanel(plane);
+    if (scoutVals[plane]) {
+      scoutVals[plane].textContent = `${scoutState.coords[plane]}/${maxes[plane]}`;
+    }
+  }
+  scoutTabs.forEach((tab) => {
+    tab.classList.toggle("is-active", tab.dataset.plane === activeOrient);
+  });
+}
+
+async function loadScouts(resetCoords = false) {
+  const show = viewSelect.value !== "gradient" && anatomySelect.value !== "phantom2d";
+  localizerCard.hidden = !show;
+  if (!show) return;
+
+  const anatomy = anatomySelect.value;
+  const changing = resetCoords || scoutState.anatomy !== anatomy;
+  const payload = {
+    anatomy,
+    size: 128,
+    z: changing ? -1 : scoutState.coords.axial,
+    y: changing ? -1 : scoutState.coords.coronal,
+    x: changing ? -1 : scoutState.coords.sagittal,
+  };
+  if (!changing && !useCenterSlice) {
+    const active = orientSelect.value;
+    if (active === "axial") payload.z = Number(sliceSlider.value);
+    else if (active === "coronal") payload.y = Number(sliceSlider.value);
+    else payload.x = Number(sliceSlider.value);
+  }
+
+  try {
+    const data = await callEngine("scouts", payload);
+    if (anatomySelect.value !== data.anatomy) return;
+    scoutState.anatomy = data.anatomy;
+    scoutState.size = data.size;
+    scoutState.shape = data.shape;
+    scoutState.coords = { ...data.coords };
+    for (const plane of ["axial", "coronal", "sagittal"]) {
+      scoutState.images[plane] = decodeBase64Uint8(data.planes[plane].image);
+      scoutState.boxes[plane] = data.planes[plane].box;
+    }
+    redrawScouts();
+  } catch (err) {
+    /* keep previous scout images if engine call fails */
+  }
+}
+
+function scheduleScoutsRefresh() {
+  clearTimeout(scoutTimer);
+  scoutTimer = setTimeout(() => loadScouts(false), 80);
+}
+
+function applyScoutPointer(plane, e) {
+  const sc = scoutCanvases[plane];
+  const box = scoutState.boxes[plane];
+  if (!sc || !box) return;
+
+  const rect = sc.getBoundingClientRect();
+  const fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+  const [bx, by, bw, bh] = box;
+  const nx = Math.max(0, Math.min(1, (fx - bx) / (bw || 1)));
+  const ny = Math.max(0, Math.min(1, (fy - by) / (bh || 1)));
+  const [nz, hY, wX] = scoutState.shape;
+
+  if (plane === "axial") {
+    scoutState.coords.sagittal = Math.round(nx * (wX - 1));
+    scoutState.coords.coronal = Math.round((1 - ny) * (hY - 1));
+  } else if (plane === "coronal") {
+    scoutState.coords.sagittal = Math.round(nx * (wX - 1));
+    scoutState.coords.axial = Math.round((1 - ny) * (nz - 1));
+  } else {
+    scoutState.coords.coronal = Math.round((1 - nx) * (hY - 1));
+    scoutState.coords.axial = Math.round((1 - ny) * (nz - 1));
+  }
+
+  redrawScouts();
+  scheduleScoutsRefresh();
+
+  const activeOrient = orientSelect.value;
+  if (activeOrient !== plane) {
+    sliceSlider.value = String(scoutState.coords[activeOrient]);
+    useCenterSlice = false;
+    syncParamLabels();
+    clearTimeout(seTimer);
+    seTimer = setTimeout(loadActiveView, 30);
+  }
 }
 
 function formatPlaneTag(data) {
@@ -1236,6 +1433,7 @@ function refreshView() {
   kspaceCard.hidden = !isSim;
   curveCard.hidden = !isSim;
   psdCard.hidden = !isSim;
+  localizerCard.hidden = viewSelect.value === "gradient" || anatomySelect.value === "phantom2d";
   if (!isSim) renderMetrics(null);
   syncParamLabels();
   if (viewSelect.value === "gradient") {
@@ -1243,6 +1441,7 @@ function refreshView() {
     renderTestGradient();
   } else {
     loadActiveView();
+    if (anatomySelect.value !== "phantom2d") loadScouts(false);
   }
 }
 
@@ -1256,6 +1455,11 @@ function scheduleSimulation() {
 
 function scheduleSliceChange() {
   useCenterSlice = false;
+  if (anatomySelect.value !== "phantom2d") {
+    scoutState.coords[orientSelect.value] = Number(sliceSlider.value);
+    redrawScouts();
+    scheduleScoutsRefresh();
+  }
   syncParamLabels();
   if (viewSelect.value === "gradient") return;
   clearTimeout(seTimer);
@@ -1289,6 +1493,33 @@ canvas.addEventListener("mousedown", (e) => {
 
 window.addEventListener("mouseup", () => {
   roiDragStart = null;
+  scoutDragPlane = null;
+});
+
+for (const plane of ["axial", "coronal", "sagittal"]) {
+  const sc = scoutCanvases[plane];
+  if (!sc) continue;
+  sc.addEventListener("mousedown", (e) => {
+    scoutDragPlane = plane;
+    applyScoutPointer(plane, e);
+  });
+  sc.addEventListener("mousemove", (e) => {
+    if (scoutDragPlane === plane) applyScoutPointer(plane, e);
+  });
+}
+
+scoutTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const plane = tab.dataset.plane;
+    if (!plane || orientSelect.value === plane) return;
+    orientSelect.value = plane;
+    useCenterSlice = false;
+    const [nz, ny, nx] = scoutState.shape;
+    const maxMap = { axial: nz - 1, coronal: ny - 1, sagittal: nx - 1 };
+    sliceSlider.max = String(maxMap[plane]);
+    sliceSlider.value = String(scoutState.coords[plane]);
+    refreshView();
+  });
 });
 
 canvas.addEventListener("dblclick", resetWindowLevel);

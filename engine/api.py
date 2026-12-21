@@ -9,9 +9,11 @@ from urllib.parse import parse_qs, urlparse
 try:
     from .simulator import get_anatomy_slice, simulate
     from .tissues import TISSUE_PROPERTIES, get_tissues
+    from .volume3d import get_scout_triad
 except ImportError:
     from simulator import get_anatomy_slice, simulate
     from tissues import TISSUE_PROPERTIES, get_tissues
+    from volume3d import get_scout_triad
 
 
 def _parse_int(qs: dict[str, list[str]], key: str, default: int) -> int:
@@ -55,11 +57,41 @@ class EngineHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"status": "ok", "engine": "fable-5-python"})
             return
 
-        if parsed.path not in ("/api/engine/phantom", "/api/engine/simulate"):
+        if parsed.path not in ("/api/engine/phantom", "/api/engine/simulate", "/api/engine/scouts"):
             self._send_json(404, {"error": "Not found"})
             return
 
         qs = parse_qs(parsed.query)
+        if parsed.path == "/api/engine/scouts":
+            anatomy = qs.get("anatomy", ["brain3d"])[0]
+            sc_size = max(64, min(256, _parse_int(qs, "size", 128)))
+            triad = get_scout_triad(
+                anatomy,
+                z=_parse_int(qs, "z", -1),
+                y=_parse_int(qs, "y", -1),
+                x=_parse_int(qs, "x", -1),
+                size=sc_size,
+            )
+            self._send_json(
+                200,
+                {
+                    "anatomy": triad["anatomy"],
+                    "source": triad["source"],
+                    "size": triad["size"],
+                    "shape": triad["shape"],
+                    "coords": triad["coords"],
+                    "planes": {
+                        plane: {
+                            "image": base64.b64encode(
+                                info["image"].tobytes(order="C")
+                            ).decode("ascii"),
+                            "box": info["box"],
+                        }
+                        for plane, info in triad["planes"].items()
+                    },
+                },
+            )
+            return
         size = max(64, min(512, _parse_int(qs, "size", 256)))
         req_field = qs.get("field", ["3T"])[0]
         field = req_field if req_field in TISSUE_PROPERTIES else "3T"

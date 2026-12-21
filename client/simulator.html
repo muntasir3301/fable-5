@@ -29,7 +29,7 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 17 &bull; Dixon Fat&ndash;Water &amp; qMRI Maps
+          Part 18 &bull; Interactive 3-Plane Localizer
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
@@ -116,6 +116,33 @@
               </div>
               <div class="image-caption">
                 Center = image contrast &bull; Outer = sharp edges.
+              </div>
+            </div>
+          </div>
+
+          <div class="scan-viewport sim-localizer-card" id="localizer-card">
+            <div class="viewport-bar">
+              <span class="viewport-label">3-PLANE LOCALIZER</span>
+              <span class="viewport-params">Click scout to move slice &bull; Click plane to switch view</span>
+            </div>
+            <div class="sim-localizer-grid">
+              <div class="sim-scout-item">
+                <button type="button" class="sim-scout-tab is-active" data-plane="axial">
+                  AXIAL <span id="scout-val-axial">--</span>
+                </button>
+                <canvas id="scout-axial" width="128" height="128" class="sim-scout-canvas" data-plane="axial"></canvas>
+              </div>
+              <div class="sim-scout-item">
+                <button type="button" class="sim-scout-tab" data-plane="coronal">
+                  CORONAL <span id="scout-val-coronal">--</span>
+                </button>
+                <canvas id="scout-coronal" width="128" height="128" class="sim-scout-canvas" data-plane="coronal"></canvas>
+              </div>
+              <div class="sim-scout-item">
+                <button type="button" class="sim-scout-tab" data-plane="sagittal">
+                  SAGITTAL <span id="scout-val-sagittal">--</span>
+                </button>
+                <canvas id="scout-sagittal" width="128" height="128" class="sim-scout-canvas" data-plane="sagittal"></canvas>
               </div>
             </div>
           </div>

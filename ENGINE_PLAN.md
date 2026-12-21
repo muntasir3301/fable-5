@@ -152,7 +152,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/dixon.py`, `src/qmri.py`
 - **Verify visually:** Switch to **Dixon** to inspect **Water**, **Fat**, and **In-/Opposed-Phase** images (note the dark India-ink boundary on opposed-phase); switch to **qMRI T1 / T2 Map** and hover tissues to verify recovered `T1`/`T2` ms values match the tissue table.
 
-### - [ ] Part 18: Interactive 3-Plane Localizer (Axial + Coronal + Sagittal Sync)
+### - [x] Part 18: Interactive 3-Plane Localizer (Axial + Coronal + Sagittal Sync)
 - **Goal:** Add a compact 3-plane scout strip showing **Axial**, **Coronal**, and **Sagittal** reference slices simultaneously with cross-hair slice lines synced to the main viewport.
 - **Files to add/edit:** `engine/volume3d.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`, `client/style.css`.
 - **What you learn:** How real MRI consoles link slice coordinates across all three orthogonal planes so clicking one plane moves the slice inside the 3D volume.

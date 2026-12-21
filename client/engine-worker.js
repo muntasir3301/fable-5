@@ -29,6 +29,7 @@ let pyodide = null;
 let bootPromise = null;
 let runPhantomPy = null;
 let runSimulatePy = null;
+let runScoutsPy = null;
 const loadedRegions = new Set();
 
 async function ensureRegionData(anatomy) {
@@ -71,6 +72,7 @@ import sys
 sys.path.insert(0, "/engine")
 from simulator import get_anatomy_slice, simulate
 from tissues import TISSUE_PROPERTIES, get_tissues
+from volume3d import get_scout_triad
 
 def _run_phantom(payload_json):
     q = json.loads(payload_json)
@@ -99,6 +101,30 @@ def _run_phantom(payload_json):
         "max_slice": sl["max_slice"],
         "tissues": {str(k): v for k, v in tissues.items()},
         "labels": base64.b64encode(sl["labels"].tobytes(order="C")).decode("ascii"),
+    })
+
+def _run_scouts(payload_json):
+    q = json.loads(payload_json)
+    triad = get_scout_triad(
+        q.get("anatomy", "brain3d"),
+        z=int(q.get("z", -1)),
+        y=int(q.get("y", -1)),
+        x=int(q.get("x", -1)),
+        size=max(64, min(256, int(q.get("size", 128)))),
+    )
+    return json.dumps({
+        "anatomy": triad["anatomy"],
+        "source": f"{triad['source']} • Pyodide",
+        "size": triad["size"],
+        "shape": triad["shape"],
+        "coords": triad["coords"],
+        "planes": {
+            plane: {
+                "image": base64.b64encode(info["image"].tobytes(order="C")).decode("ascii"),
+                "box": info["box"],
+            }
+            for plane, info in triad["planes"].items()
+        },
     })
 
 def _run_simulate(payload_json):
@@ -183,6 +209,7 @@ def _run_simulate(payload_json):
 
   runPhantomPy = pyodide.globals.get("_run_phantom");
   runSimulatePy = pyodide.globals.get("_run_simulate");
+  runScoutsPy = pyodide.globals.get("_run_scouts");
   self.postMessage({ type: "ready" });
 }
 
@@ -198,7 +225,9 @@ self.onmessage = async (e) => {
     const jsonStr =
       type === "phantom"
         ? runPhantomPy(JSON.stringify(payload))
-        : runSimulatePy(JSON.stringify(payload));
+        : type === "scouts"
+          ? runScoutsPy(JSON.stringify(payload))
+          : runSimulatePy(JSON.stringify(payload));
     self.postMessage({ id, result: JSON.parse(jsonStr) });
   } catch (err) {
     self.postMessage({ id, error: err && err.message ? err.message : String(err) });
