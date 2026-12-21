@@ -8,9 +8,11 @@ try:
     from .artifacts import add_chemical_shift_artifact, chemical_shift_pixels
     from .b0 import apply_bssfp_banding, apply_susceptibility_dropout, generate_b0_map
     from .contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
+    from .dixon import DIXON_MODES, simulate_dixon
     from .kspace import PF_FRACTIONS, accel_g_factor, crop_fov_labels, simulate_kspace
     from .metrics import calculate_metrics
     from .phantom import create_brain_phantom
+    from .qmri import QMRI_MODES, simulate_qmri
     from .signal import simulate_signal
     from .tissues import TISSUE_PROPERTIES, get_tissues
     from .volume3d import get_slice, load_region_volume
@@ -18,9 +20,11 @@ except ImportError:
     from artifacts import add_chemical_shift_artifact, chemical_shift_pixels
     from b0 import apply_bssfp_banding, apply_susceptibility_dropout, generate_b0_map
     from contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
+    from dixon import DIXON_MODES, simulate_dixon
     from kspace import PF_FRACTIONS, accel_g_factor, crop_fov_labels, simulate_kspace
     from metrics import calculate_metrics
     from phantom import create_brain_phantom
+    from qmri import QMRI_MODES, simulate_qmri
     from signal import simulate_signal
     from tissues import TISSUE_PROPERTIES, get_tissues
     from volume3d import get_slice, load_region_volume
@@ -43,6 +47,8 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "etl": 16,
     "bval": 1000.0,
     "dwi_mode": "dwi",
+    "dixon_mode": "water",
+    "qmri_mode": "t1_map",
     "gd_dose": 0.0,
     "fatsat": "off",
     "matrix": 256,
@@ -84,7 +90,7 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "slice_idx": slice_idx,
         "size": size,
         "field": p["field"] if p["field"] in TISSUE_PROPERTIES else "3T",
-        "sequence": p["sequence"] if p["sequence"] in ("SE", "GRE", "IR", "FSE", "BSSFP", "DWI") else "SE",
+        "sequence": p["sequence"] if p["sequence"] in ("SE", "GRE", "IR", "FSE", "BSSFP", "DWI", "DIXON", "QMRI") else "SE",
         "TR": max(4.0, min(12000.0, float(p["TR"]))),
         "TE": max(1.0, min(500.0, float(p["TE"]))),
         "FA": max(1.0, min(180.0, float(p["FA"]))),
@@ -92,6 +98,8 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "etl": max(1, min(32, int(p["etl"]))),
         "bval": max(0.0, min(2000.0, float(p["bval"]))),
         "dwi_mode": p["dwi_mode"] if p["dwi_mode"] in ("dwi", "adc") else "dwi",
+        "dixon_mode": p["dixon_mode"] if p["dixon_mode"] in DIXON_MODES else "water",
+        "qmri_mode": p["qmri_mode"] if p["qmri_mode"] in QMRI_MODES else "t1_map",
         "gd_dose": max(0.0, min(0.3, float(p["gd_dose"]))),
         "fatsat": p["fatsat"] if p["fatsat"] in ("on", "off") else "off",
         "matrix": max(32, min(size, int(p["matrix"]))),
@@ -172,20 +180,37 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
     labels = slice_info["labels"]
     tissues = apply_gadolinium(get_tissues(p["field"]), p["gd_dose"])
 
-    image = simulate_signal(
-        labels,
-        sequence=p["sequence"],
-        field=p["field"],
-        TR=p["TR"],
-        TE=p["TE"],
-        FA=p["FA"],
-        TI=p["TI"],
-        etl=p["etl"],
-        bval=p["bval"],
-        dwi_mode=p["dwi_mode"],
-        tissues=tissues,
-    )
-    if p["fatsat"] == "on" and not (p["sequence"] == "DWI" and p["dwi_mode"] == "adc"):
+    if p["sequence"] == "DIXON":
+        image = simulate_dixon(
+            labels, tissues, TR=p["TR"], TE=p["TE"], FA=p["FA"], mode=p["dixon_mode"]
+        )
+    elif p["sequence"] == "QMRI":
+        image = simulate_qmri(
+            labels, tissues, mode=p["qmri_mode"], noise_level=p["noise"], seed=p["seed"]
+        )
+    else:
+        image = simulate_signal(
+            labels,
+            sequence=p["sequence"],
+            field=p["field"],
+            TR=p["TR"],
+            TE=p["TE"],
+            FA=p["FA"],
+            TI=p["TI"],
+            etl=p["etl"],
+            bval=p["bval"],
+            dwi_mode=p["dwi_mode"],
+            tissues=tissues,
+        )
+
+    is_qmri = p["sequence"] == "QMRI"
+    is_dixon = p["sequence"] == "DIXON"
+    if (
+        p["fatsat"] == "on"
+        and not is_qmri
+        and not is_dixon
+        and not (p["sequence"] == "DWI" and p["dwi_mode"] == "adc")
+    ):
         image = apply_fat_sat(image, labels)
     if p["b0"] > 0.0 and p["sequence"] in ("GRE", "BSSFP"):
         b0_hz = generate_b0_map(labels, field=p["field"], strength=p["b0"])
@@ -193,7 +218,7 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
             image = apply_susceptibility_dropout(image, b0_hz, p["TE"])
         else:
             image = apply_bssfp_banding(image, b0_hz, labels, tissues, p["TR"])
-    if p["chem"] == "on":
+    if p["chem"] == "on" and not is_qmri:
         image = add_chemical_shift_artifact(
             image, labels, field=p["field"], bandwidth_khz=p["bw"]
         )
@@ -204,7 +229,7 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         matrix_size=p["matrix"],
         filter_type=p["kfilter"],
         mask_mode=p["kmask"],
-        noise_level=p["noise"],
+        noise_level=0.0 if is_qmri else p["noise"],
         nex=p["nex"],
         fov_pct=p["fov"],
         motion=p["motion"],
@@ -229,6 +254,8 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         g_factor=g_val,
         pf_frac=pf_frac,
     )
+    if is_qmri:
+        metrics["rel_snr"] = round(metrics["rel_snr"] / 1000.0, 1)
     chem_shift_px = (
         round(chemical_shift_pixels(p["field"], p["bw"], p["size"]), 1)
         if p["chem"] == "on"

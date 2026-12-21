@@ -289,6 +289,59 @@
       return;
     }
 
+    if (seq === "DIXON") {
+      const xEx = xAt(0.11);
+      const xOp = xAt(0.42);
+      const xIp = xAt(0.76);
+
+      drawSinc(ctx, xEx, ys.rf, 13, faAmp, cRf, `${fa}°`);
+      drawTrap(ctx, xEx - 15, xEx + 15, ys.gz, 11, cGrad, "SS");
+      drawTrap(ctx, xEx + 15, xEx + 25, ys.gz, -7, cGrad);
+      drawPhaseLadder(ctx, xEx + 24, xOp - 44, ys.gy, 10, cGrad);
+      drawTrap(ctx, xOp - 40, xOp - 24, ys.gx, -9, cGrad);
+      drawTrap(ctx, xOp - 24, xOp + 24, ys.gx, 10, cGrad, "OP");
+      drawTrap(ctx, xIp - 24, xIp + 24, ys.gx, -10, cGrad, "IP");
+      drawEcho(ctx, xOp, ys.echo, 18, 13, cEcho);
+      drawEcho(ctx, xIp, ys.echo, 18, 15, cEcho);
+      drawBracket(ctx, xEx, xOp, 16, "OP", cTiming);
+      drawBracket(ctx, xOp, xIp, 16, "IP", cTiming);
+      drawBracket(ctx, xEx, xAt(0.95), 28, `TR ${tr}ms`, axis);
+      return;
+    }
+
+    if (seq === "QMRI") {
+      const qmode = params.qmri_mode || "t1_map";
+      if (qmode === "t2_map") {
+        const xEx = xAt(0.08);
+        const spacing = (xAt(0.91) - xEx) / 4.35;
+        drawSinc(ctx, xEx, ys.rf, 12, 16, cRf, "90°");
+        drawTrap(ctx, xEx - 13, xEx + 13, ys.gz, 10, cGrad, "SS");
+        for (let i = 0; i < 4; i++) {
+          const xRef = xEx + spacing * (i + 0.55);
+          const xEcho = xRef + spacing * 0.45;
+          drawSinc(ctx, xRef, ys.rf, 10, 19, cRf, "180°");
+          drawTrap(ctx, xRef - 10, xRef + 10, ys.gz, 9, cGrad);
+          drawTrap(ctx, xEcho - 12, xEcho + 12, ys.gx, 10, cGrad, `E${i + 1}`);
+          drawEcho(ctx, xEcho, ys.echo, 11, 14 * Math.pow(0.76, i), cEcho);
+        }
+        drawBracket(ctx, xEx, xAt(0.95), 28, "4-Echo T2 Fit", axis);
+        return;
+      }
+      const x1 = xAt(0.16);
+      const x2 = xAt(0.62);
+      drawSinc(ctx, x1, ys.rf, 13, 10, cRf, "5°");
+      drawTrap(ctx, x1 - 14, x1 + 14, ys.gz, 10, cGrad, "SS");
+      drawTrap(ctx, x1 + 36, x1 + 78, ys.gx, 10, cGrad, "RO");
+      drawEcho(ctx, x1 + 57, ys.echo, 18, 12, cEcho);
+      drawSinc(ctx, x2, ys.rf, 13, 19, cRf, "25°");
+      drawTrap(ctx, x2 - 14, x2 + 14, ys.gz, 10, cGrad, "SS");
+      drawTrap(ctx, x2 + 36, x2 + 78, ys.gx, 10, cGrad, "RO");
+      drawEcho(ctx, x2 + 57, ys.echo, 18, 15, cEcho);
+      drawBracket(ctx, x1, x2, 16, "VFA Pair", cTiming);
+      drawBracket(ctx, x1, xAt(0.95), 28, "T1 Fit", axis);
+      return;
+    }
+
     // Default: Spin Echo (SE)
     const teFrac = 0.34 + 0.38 * Math.min(1, Math.max(0, (te - 5) / 180));
     const xEx = xAt(0.10);

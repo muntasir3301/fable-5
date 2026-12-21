@@ -145,7 +145,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/b0.py`, `src/signal_engine.py`
 - **Verify visually:** Enable **B0 Inhomogeneity** on **bSSFP** and sweep `TR` (`4–20 ms`) to watch dark off-resonance bands move and multiply; switch to **GRE** with long `TE` to see localized susceptibility signal loss.
 
-### - [ ] Part 17: Dixon Fat–Water Separation & Quantitative MRI Maps (T1 / T2)
+### - [x] Part 17: Dixon Fat–Water Separation & Quantitative MRI Maps (T1 / T2)
 - **Goal:** Add two-point **Dixon** fat–water separation (in-phase / opposed-phase / water / fat / fat-fraction) and synthetic **qMRI** parameter maps (`T1 Map`, `T2 Map`) derived from multi-acquisition fitting.
 - **Files to add/edit:** `engine/dixon.py`, `engine/qmri.py`, `engine/simulator.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** How fat–water phase cycling separates water and fat signals cleanly, and how quantitative maps measure physical tissue values (ms) instead of arbitrary grayscale contrast.

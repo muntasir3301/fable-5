@@ -124,11 +124,15 @@ const faGroup = document.getElementById("fa-group");
 const tiGroup = document.getElementById("ti-group");
 const etlGroup = document.getElementById("etl-group");
 const dwimodeField = document.getElementById("dwimode-field");
+const dixonmodeField = document.getElementById("dixonmode-field");
+const qmrimodeField = document.getElementById("qmrimode-field");
 const bvalGroup = document.getElementById("bval-group");
 const faSlider = document.getElementById("fa-slider");
 const tiSlider = document.getElementById("ti-slider");
 const etlSlider = document.getElementById("etl-slider");
 const dwimodeSelect = document.getElementById("dwimode-select");
+const dixonmodeSelect = document.getElementById("dixonmode-select");
+const qmrimodeSelect = document.getElementById("qmrimode-select");
 const bvalSlider = document.getElementById("bval-slider");
 const gdSelect = document.getElementById("gd-select");
 const fatsatSelect = document.getElementById("fatsat-select");
@@ -186,6 +190,8 @@ const URL_DEFAULTS = {
   etl: "16",
   bval: "1000",
   dwimode: "dwi",
+  dixonmode: "water",
+  qmrimode: "t1_map",
   gd: "0",
   fatsat: "off",
   matrix: "256",
@@ -467,6 +473,20 @@ function getFormulaMeta() {
     }
     return { tag: "DWI", formula: "S = S_SE(TR, TE) · e^(−b · ADC)" };
   }
+  if (seq === "DIXON") {
+    const dm = dixonmodeSelect.value;
+    if (dm === "in_phase") return { tag: "Dixon IP", formula: "S_IP = |W + F|" };
+    if (dm === "opposed_phase") return { tag: "Dixon OP", formula: "S_OP = |W − F|" };
+    if (dm === "fat_fraction") return { tag: "Fat Fraction", formula: "FF = F / (W + F) × 100%" };
+    if (dm === "fat") return { tag: "Dixon Fat", formula: "F = (S_IP − S_OP) / 2" };
+    return { tag: "Dixon Water", formula: "W = (S_IP + S_OP) / 2" };
+  }
+  if (seq === "QMRI") {
+    if (qmrimodeSelect.value === "t2_map") {
+      return { tag: "T2 Map", formula: "ln S(TE) = ln S₀ − TE / T2  (ms)" };
+    }
+    return { tag: "T1 Map (VFA)", formula: "S/sin(α) = E1 · S/tan(α) + M₀(1 − E1),  T1 = −TR / ln(E1)" };
+  }
   if (seq === "FSE") {
     return {
       tag: `FSE (ETL ${etlSlider.value})`,
@@ -512,6 +532,33 @@ function renderMathEquation(info = null, label = null) {
     mathEval.textContent = `${info.name}: ADC = ${adc.toFixed(2)} ×10⁻³ mm²/s`;
     return;
   }
+  if (seq === "QMRI") {
+    if (qmrimodeSelect.value === "t2_map") {
+      mathEval.textContent = `${info.name}${gdNote}: fitted T2 = ${t2.toFixed(1)} ms`;
+    } else {
+      mathEval.textContent = `${info.name}${gdNote}: fitted T1 = ${t1.toFixed(1)} ms`;
+    }
+    return;
+  }
+  if (seq === "DIXON") {
+    const f = label === 4 ? 1.0 : label === 14 ? 0.65 : label === 7 ? 0.08 : 0.0;
+    const base = evalTissueSignal(info, "GRE", tr, te, fa, ti, bval);
+    const w = base * (1 - f);
+    const fat = base * f;
+    const dm = dixonmodeSelect.value;
+    if (dm === "fat_fraction") {
+      mathEval.textContent = `${info.name}: FF = ${(f * 100).toFixed(0)}% (W=${w.toFixed(3)}, F=${fat.toFixed(3)})`;
+    } else if (dm === "fat") {
+      mathEval.textContent = `${info.name}: F = ${fat.toFixed(3)} (fat frac ${(f * 100).toFixed(0)}%)`;
+    } else if (dm === "in_phase") {
+      mathEval.textContent = `${info.name}: |W + F| = ${(w + fat).toFixed(3)}`;
+    } else if (dm === "opposed_phase") {
+      mathEval.textContent = `${info.name}: |W − F| = ${Math.abs(w - fat).toFixed(3)}`;
+    } else {
+      mathEval.textContent = `${info.name}: W = ${w.toFixed(3)} (water frac ${((1 - f) * 100).toFixed(0)}%)`;
+    }
+    return;
+  }
 
   let val = evalTissueSignal(info, seq, tr, te, fa, ti, bval);
   let text = "";
@@ -554,6 +601,8 @@ function buildShareUrl() {
     etl: etlSlider.value,
     bval: bvalSlider.value,
     dwimode: dwimodeSelect.value,
+    dixonmode: dixonmodeSelect.value,
+    qmrimode: qmrimodeSelect.value,
     gd: gdSelect.value,
     fatsat: fatsatSelect.value,
     matrix: matrixSelect.value,
@@ -615,6 +664,8 @@ function applyUrlState() {
         if (btn.dataset.etl) etlSlider.value = btn.dataset.etl;
         if (btn.dataset.bval) bvalSlider.value = btn.dataset.bval;
         if (btn.dataset.dwimode) dwimodeSelect.value = btn.dataset.dwimode;
+        if (btn.dataset.dixonmode) dixonmodeSelect.value = btn.dataset.dixonmode;
+        if (btn.dataset.qmrimode) qmrimodeSelect.value = btn.dataset.qmrimode;
         break;
       }
     }
@@ -636,6 +687,8 @@ function applyUrlState() {
   setSlider(etlSlider, qs.get("etl"));
   setSlider(bvalSlider, qs.get("bval"));
   setSelect(dwimodeSelect, qs.get("dwimode"));
+  setSelect(dixonmodeSelect, qs.get("dixonmode"));
+  setSelect(qmrimodeSelect, qs.get("qmrimode"));
   setSelect(gdSelect, qs.get("gd"));
   setSelect(fatsatSelect, qs.get("fatsat"));
   setSelect(matrixSelect, qs.get("matrix"));
@@ -738,7 +791,7 @@ function drawSignalCurve() {
   let activeX = te;
   let unit = "ms";
 
-  if (seq === "GRE" || seq === "BSSFP") {
+  if (seq === "GRE" || seq === "BSSFP" || seq === "DIXON") {
     xMin = 5;
     xMax = 90;
     activeX = fa;
@@ -746,6 +799,14 @@ function drawSignalCurve() {
     curveAxis.hidden = true;
     curveMeta.hidden = false;
     curveMeta.textContent = seq === "BSSFP" ? "bSSFP vs Flip Angle" : "Signal vs Flip Angle";
+  } else if (seq === "QMRI") {
+    const isT2 = qmrimodeSelect.value === "t2_map";
+    xMin = isT2 ? 5 : 20;
+    xMax = isT2 ? 200 : 9000;
+    activeX = isT2 ? te : tr;
+    curveAxis.hidden = true;
+    curveMeta.hidden = false;
+    curveMeta.textContent = isT2 ? "T2 Decay (Multi-Echo Fit)" : "T1 Recovery (VFA Fit)";
   } else if (seq === "IR") {
     xMin = 50;
     xMax = 3500;
@@ -807,6 +868,7 @@ function drawSignalCurve() {
   ];
 
   const isSeLike = seq === "SE" || seq === "FSE";
+  const curveSeq = seq === "DIXON" ? "GRE" : seq === "QMRI" ? "SE" : seq;
   const steps = 100;
   for (const item of curves) {
     const tissue = currentTissues[item.id];
@@ -818,12 +880,12 @@ function drawSignalCurve() {
 
     for (let i = 0; i <= steps; i++) {
       const xVal = xMin + ((xMax - xMin) * i) / steps;
-      const pTr = isSeLike && curveAxis.value === "tr" ? xVal : tr;
-      const pTe = isSeLike && curveAxis.value === "te" ? xVal : te;
-      const pFa = seq === "GRE" || seq === "BSSFP" ? xVal : fa;
+      const pTr = (isSeLike && curveAxis.value === "tr") || (seq === "QMRI" && qmrimodeSelect.value !== "t2_map") ? xVal : tr;
+      const pTe = (isSeLike && curveAxis.value === "te") || (seq === "QMRI" && qmrimodeSelect.value === "t2_map") ? xVal : te;
+      const pFa = seq === "GRE" || seq === "BSSFP" || seq === "DIXON" ? xVal : fa;
       const pTi = seq === "IR" ? xVal : ti;
       const pBval = seq === "DWI" ? xVal : bval;
-      const sig = Math.min(1, Math.max(0, evalTissueSignal(tissue, seq, pTr, pTe, pFa, pTi, pBval)));
+      const sig = Math.min(1, Math.max(0, evalTissueSignal(tissue, curveSeq, pTr, pTe, pFa, pTi, pBval)));
       const px = pad.left + (pw * i) / steps;
       const py = pad.top + ph * (1 - sig);
       if (i === 0) curveCtx.moveTo(px, py);
@@ -889,10 +951,12 @@ function syncParamLabels() {
   b0Val.textContent = Number(b0Slider.value) === 0 ? "0 (Off)" : `${Number(b0Slider.value).toFixed(2)}×`;
   accelMethodSelect.disabled = Number(accelSelect.value) <= 1;
   bwSelect.disabled = chemSelect.value !== "on";
-  faGroup.hidden = seq !== "GRE" && seq !== "BSSFP";
+  faGroup.hidden = seq !== "GRE" && seq !== "BSSFP" && seq !== "DIXON";
   tiGroup.hidden = seq !== "IR";
   etlGroup.hidden = seq !== "FSE";
   dwimodeField.hidden = seq !== "DWI";
+  dixonmodeField.hidden = seq !== "DIXON";
+  qmrimodeField.hidden = seq !== "QMRI";
   bvalGroup.hidden = seq !== "DWI" || dwimodeSelect.value !== "dwi";
   renderMathEquation();
   renderPsd();
@@ -916,6 +980,8 @@ function renderPsd() {
   else if (seq === "IR") psdMeta.textContent = `IR • TR ${tr} • TE ${te} • TI ${ti} ms`;
   else if (seq === "FSE") psdMeta.textContent = `FSE • ETL ${etl} • TR ${tr} • TE ${te} ms`;
   else if (seq === "DWI") psdMeta.textContent = `DWI • TE ${te} ms • b=${bval} s/mm²`;
+  else if (seq === "DIXON") psdMeta.textContent = `Dixon • TR ${tr} • FA ${fa}°`;
+  else if (seq === "QMRI") psdMeta.textContent = qmrimodeSelect.value === "t2_map" ? "qMRI • 4-Echo T2 Fit" : "qMRI • VFA T1 Fit";
   else psdMeta.textContent = `SE • TR ${tr} • TE ${te} ms`;
 
   window.drawPulseSequenceDiagram(psdCanvas, {
@@ -926,6 +992,8 @@ function renderPsd() {
     TI: ti,
     etl,
     bval,
+    dixon_mode: dixonmodeSelect.value,
+    qmri_mode: qmrimodeSelect.value,
   });
 }
 
@@ -1026,6 +1094,8 @@ async function loadSimulation() {
       etl: etlSlider.value,
       bval: bvalSlider.value,
       dwimode: dwimodeSelect.value,
+      dixonmode: dixonmodeSelect.value,
+      qmrimode: qmrimodeSelect.value,
       gd: gdSelect.value,
       fatsat: fatsatSelect.value,
       matrix: matrixSelect.value,
@@ -1077,6 +1147,12 @@ async function loadSimulation() {
         data.dwi_mode === "adc"
           ? `${data.field} • ${planeTag} • ADC MAP`
           : `${data.field} • ${planeTag} • DWI • b=${data.bval} s/mm²`;
+    } else if (data.sequence === "DIXON") {
+      const dmLabel = (data.dixon_mode || "water").replace("_", " ").toUpperCase();
+      metaEl.textContent = `${data.field} • ${planeTag} • DIXON ${dmLabel}`;
+    } else if (data.sequence === "QMRI") {
+      const qLabel = data.qmri_mode === "t2_map" ? "T2 MAP (ms)" : "T1 MAP (ms)";
+      metaEl.textContent = `${data.field} • ${planeTag} • qMRI ${qLabel}`;
     } else {
       metaEl.textContent = `${data.field} • ${planeTag} • SE • TR ${data.TR} • TE ${data.TE} ms`;
     }
@@ -1236,7 +1312,15 @@ canvas.addEventListener("mousemove", (e) => {
   inspT2Star.textContent = `${info.T2_star} ms`;
   inspPd.textContent = info.PD.toFixed(2);
   inspAdc.textContent = info.ADC != null ? `${info.ADC.toFixed(2)} ×10⁻³` : "--";
-  inspSig.textContent = currentSignal ? currentSignal[idx].toFixed(3) : "--";
+  if (!currentSignal) {
+    inspSig.textContent = "--";
+  } else if (seqSelect.value === "QMRI") {
+    inspSig.textContent = `${currentSignal[idx].toFixed(1)} ms`;
+  } else if (seqSelect.value === "DIXON" && dixonmodeSelect.value === "fat_fraction") {
+    inspSig.textContent = `${(currentSignal[idx] * 100).toFixed(1)}% fat`;
+  } else {
+    inspSig.textContent = currentSignal[idx].toFixed(3);
+  }
   renderMathEquation(info, label);
 });
 
@@ -1386,6 +1470,14 @@ dwimodeSelect.addEventListener("change", () => {
   syncParamLabels();
   if (viewSelect.value === "simulate") loadSimulation();
 });
+dixonmodeSelect.addEventListener("change", () => {
+  syncParamLabels();
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+qmrimodeSelect.addEventListener("change", () => {
+  syncParamLabels();
+  if (viewSelect.value === "simulate") loadSimulation();
+});
 noiseSlider.addEventListener("input", scheduleSimulation);
 fovSlider.addEventListener("input", scheduleSimulation);
 motionSlider.addEventListener("input", scheduleSimulation);
@@ -1401,6 +1493,8 @@ presetButtons.forEach((btn) => {
     if (btn.dataset.etl) etlSlider.value = btn.dataset.etl;
     if (btn.dataset.bval) bvalSlider.value = btn.dataset.bval;
     if (btn.dataset.dwimode) dwimodeSelect.value = btn.dataset.dwimode;
+    if (btn.dataset.dixonmode) dixonmodeSelect.value = btn.dataset.dixonmode;
+    if (btn.dataset.qmrimode) qmrimodeSelect.value = btn.dataset.qmrimode;
     syncParamLabels();
     loadSimulation();
   });

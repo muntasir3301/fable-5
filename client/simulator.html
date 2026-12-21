@@ -29,7 +29,7 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 16 &bull; B0, Susceptibility &amp; bSSFP Banding
+          Part 17 &bull; Dixon Fat&ndash;Water &amp; qMRI Maps
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
@@ -240,6 +240,8 @@
                 <option value="BSSFP">Balanced SSFP (bSSFP)</option>
                 <option value="IR">Inversion Recovery (IR)</option>
                 <option value="DWI">Diffusion (DWI / ADC)</option>
+                <option value="DIXON">Dixon (Fat&ndash;Water)</option>
+                <option value="QMRI">qMRI (T1 / T2 Map)</option>
               </select>
             </div>
             <div class="sim-presets">
@@ -253,6 +255,10 @@
               <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="4000" data-te="40" data-ti="255">STIR</button>
               <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="dwi">DWI</button>
               <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="adc">ADC</button>
+              <button type="button" class="sim-preset-btn" data-seq="DIXON" data-tr="100" data-te="5" data-fa="30" data-dixonmode="water">Dixon W</button>
+              <button type="button" class="sim-preset-btn" data-seq="DIXON" data-tr="100" data-te="5" data-fa="30" data-dixonmode="fat">Dixon F</button>
+              <button type="button" class="sim-preset-btn" data-seq="QMRI" data-tr="20" data-te="2" data-qmrimode="t1_map">T1 Map</button>
+              <button type="button" class="sim-preset-btn" data-seq="QMRI" data-tr="4000" data-te="20" data-qmrimode="t2_map">T2 Map</button>
             </div>
             <div class="sim-slider-group">
               <div class="sim-slider-head">
@@ -294,6 +300,23 @@
               <select id="dwimode-select">
                 <option value="dwi" selected>DWI Image</option>
                 <option value="adc">ADC Map</option>
+              </select>
+            </div>
+            <div class="sim-field" id="dixonmode-field" hidden>
+              <label for="dixonmode-select">Dixon Display</label>
+              <select id="dixonmode-select">
+                <option value="water" selected>Water-Only</option>
+                <option value="fat">Fat-Only</option>
+                <option value="in_phase">In-Phase (W + F)</option>
+                <option value="opposed_phase">Opposed-Phase (|W &minus; F|)</option>
+                <option value="fat_fraction">Fat Fraction (%)</option>
+              </select>
+            </div>
+            <div class="sim-field" id="qmrimode-field" hidden>
+              <label for="qmrimode-select">qMRI Map</label>
+              <select id="qmrimode-select">
+                <option value="t1_map" selected>T1 Map (VFA, ms)</option>
+                <option value="t2_map">T2 Map (Multi-Echo, ms)</option>
               </select>
             </div>
             <div class="sim-slider-group" id="bval-group" hidden>
