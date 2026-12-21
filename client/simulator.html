@@ -29,7 +29,7 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 15 &bull; Parallel Imaging &amp; Partial Fourier
+          Part 16 &bull; B0, Susceptibility &amp; bSSFP Banding
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
@@ -400,6 +400,13 @@
                 <strong id="motion-val">0 (Off)</strong>
               </div>
               <input id="motion-slider" type="range" min="0" max="5" step="0.5" value="0" />
+            </div>
+            <div class="sim-slider-group">
+              <div class="sim-slider-head">
+                <label for="b0-slider">B0 Inhomogeneity</label>
+                <strong id="b0-val">0 (Off)</strong>
+              </div>
+              <input id="b0-slider" type="range" min="0" max="3" step="0.25" value="0" />
             </div>
             <div class="sim-controls">
               <div class="sim-field">

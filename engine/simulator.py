@@ -6,6 +6,7 @@ import numpy as np
 
 try:
     from .artifacts import add_chemical_shift_artifact, chemical_shift_pixels
+    from .b0 import apply_bssfp_banding, apply_susceptibility_dropout, generate_b0_map
     from .contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
     from .kspace import PF_FRACTIONS, accel_g_factor, crop_fov_labels, simulate_kspace
     from .metrics import calculate_metrics
@@ -15,6 +16,7 @@ try:
     from .volume3d import get_slice, load_region_volume
 except ImportError:
     from artifacts import add_chemical_shift_artifact, chemical_shift_pixels
+    from b0 import apply_bssfp_banding, apply_susceptibility_dropout, generate_b0_map
     from contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
     from kspace import PF_FRACTIONS, accel_g_factor, crop_fov_labels, simulate_kspace
     from metrics import calculate_metrics
@@ -53,6 +55,7 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "noise": 0.0,
     "fov": 100,
     "motion": 0.0,
+    "b0": 0.0,
     "chem": "off",
     "bw": 32.0,
     "seed": None,
@@ -101,6 +104,7 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "noise": max(0.0, min(30.0, float(p["noise"]))),
         "fov": max(50, min(100, int(p["fov"]))),
         "motion": max(0.0, min(5.0, float(p["motion"]))),
+        "b0": max(0.0, min(3.0, float(p["b0"]))),
         "chem": p["chem"] if p["chem"] in ("on", "off") else "off",
         "bw": max(8.0, min(125.0, float(p["bw"]))),
         "seed": None if p["seed"] is None else int(p["seed"]),
@@ -183,6 +187,12 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
     )
     if p["fatsat"] == "on" and not (p["sequence"] == "DWI" and p["dwi_mode"] == "adc"):
         image = apply_fat_sat(image, labels)
+    if p["b0"] > 0.0 and p["sequence"] in ("GRE", "BSSFP"):
+        b0_hz = generate_b0_map(labels, field=p["field"], strength=p["b0"])
+        if p["sequence"] == "GRE":
+            image = apply_susceptibility_dropout(image, b0_hz, p["TE"])
+        else:
+            image = apply_bssfp_banding(image, b0_hz, labels, tissues, p["TR"])
     if p["chem"] == "on":
         image = add_chemical_shift_artifact(
             image, labels, field=p["field"], bandwidth_khz=p["bw"]

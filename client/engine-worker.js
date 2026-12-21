@@ -10,6 +10,7 @@ const ENGINE_MODULES = [
   "signal.py",
   "kspace.py",
   "artifacts.py",
+  "b0.py",
   "metrics.py",
   "contrast.py",
   "simulator.py",
@@ -128,6 +129,7 @@ def _run_simulate(payload_json):
         "noise": float(q.get("noise", 0.0)),
         "fov": int(q.get("fov", 100)),
         "motion": float(q.get("motion", 0.0)),
+        "b0": float(q.get("b0", 0.0)),
         "chem": q.get("chem", "off"),
         "bw": float(q.get("bw", 32.0)),
     })
@@ -163,6 +165,7 @@ def _run_simulate(payload_json):
         "noise": p["noise"],
         "fov": p["fov"],
         "motion": p["motion"],
+        "b0": p["b0"],
         "chem": p["chem"],
         "bw": p["bw"],
         "chem_shift_px": res["chem_shift_px"],

@@ -149,11 +149,13 @@ const nexSelect = document.getElementById("nex-select");
 const noiseSlider = document.getElementById("noise-slider");
 const fovSlider = document.getElementById("fov-slider");
 const motionSlider = document.getElementById("motion-slider");
+const b0Slider = document.getElementById("b0-slider");
 const chemSelect = document.getElementById("chem-select");
 const bwSelect = document.getElementById("bw-select");
 const noiseVal = document.getElementById("noise-val");
 const fovVal = document.getElementById("fov-val");
 const motionVal = document.getElementById("motion-val");
+const b0Val = document.getElementById("b0-val");
 const tissueFieldLabel = document.getElementById("tissue-field-label");
 const tissueTableBody = document.getElementById("tissue-table-body");
 
@@ -196,6 +198,7 @@ const URL_DEFAULTS = {
   noise: "0",
   fov: "100",
   motion: "0",
+  b0: "0",
   chem: "off",
   bw: "32",
 };
@@ -563,6 +566,7 @@ function buildShareUrl() {
     noise: noiseSlider.value,
     fov: fovSlider.value,
     motion: motionSlider.value,
+    b0: b0Slider.value,
     chem: chemSelect.value,
     bw: bwSelect.value,
   };
@@ -644,6 +648,7 @@ function applyUrlState() {
   setSlider(noiseSlider, qs.get("noise"));
   setSlider(fovSlider, qs.get("fov"));
   setSlider(motionSlider, qs.get("motion"));
+  setSlider(b0Slider, qs.get("b0"));
   setSelect(chemSelect, qs.get("chem"));
   setSelect(bwSelect, qs.get("bw"));
 
@@ -881,6 +886,7 @@ function syncParamLabels() {
   noiseVal.textContent = Number(noiseSlider.value) === 0 ? "0 (Off)" : noiseSlider.value;
   fovVal.textContent = `${fovSlider.value}%`;
   motionVal.textContent = Number(motionSlider.value) === 0 ? "0 (Off)" : motionSlider.value;
+  b0Val.textContent = Number(b0Slider.value) === 0 ? "0 (Off)" : `${Number(b0Slider.value).toFixed(2)}×`;
   accelMethodSelect.disabled = Number(accelSelect.value) <= 1;
   bwSelect.disabled = chemSelect.value !== "on";
   faGroup.hidden = seq !== "GRE" && seq !== "BSSFP";
@@ -1032,6 +1038,7 @@ async function loadSimulation() {
       noise: noiseSlider.value,
       fov: fovSlider.value,
       motion: motionSlider.value,
+      b0: b0Slider.value,
       chem: chemSelect.value,
       bw: bwSelect.value,
     };
@@ -1084,6 +1091,9 @@ async function loadSimulation() {
     }
     if (data.pf && data.pf !== "full") {
       metaEl.textContent += ` • PF ${data.pf}`;
+    }
+    if (data.b0 > 0 && (data.sequence === "GRE" || data.sequence === "BSSFP")) {
+      metaEl.textContent += ` • B0 ${data.b0}×`;
     }
     if (data.chem === "on") {
       metaEl.textContent += ` • Shift ${data.chem_shift_px} px`;
@@ -1379,6 +1389,7 @@ dwimodeSelect.addEventListener("change", () => {
 noiseSlider.addEventListener("input", scheduleSimulation);
 fovSlider.addEventListener("input", scheduleSimulation);
 motionSlider.addEventListener("input", scheduleSimulation);
+b0Slider.addEventListener("input", scheduleSimulation);
 
 presetButtons.forEach((btn) => {
   btn.addEventListener("click", () => {

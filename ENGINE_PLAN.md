@@ -138,7 +138,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/acceleration.py`, `src/kspace.py`
 - **Verify visually:** Increase **Acceleration (`R`)** from `1` to `4` (and toggle **SENSE / GRAPPA**) to watch scan time drop by `R×` while noise/SNR worsens; select **Partial Fourier `5/8`** and inspect the cropped k-space view.
 
-### - [ ] Part 16: B0 Inhomogeneity, Susceptibility Dropout & bSSFP Banding
+### - [x] Part 16: B0 Inhomogeneity, Susceptibility Dropout & bSSFP Banding
 - **Goal:** Generate a simple 2D `B0` off-resonance field map to drive GRE `T2*` susceptibility dropout near air/bone boundaries and characteristic dark banding nulls on **bSSFP**.
 - **Files to add/edit:** `engine/b0.py`, `engine/signal.py`, `engine/simulator.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** Why magnetic field inhomogeneity (`ΔB0`) destroys signal in gradient-echo sequences and creates phase-null bands at `Δf = ±1 / (2·TR)` in balanced SSFP.

@@ -119,6 +119,7 @@ class EngineHandler(BaseHTTPRequestHandler):
                 "noise": _parse_float(qs, "noise", 0.0),
                 "fov": _parse_int(qs, "fov", 100),
                 "motion": _parse_float(qs, "motion", 0.0),
+                "b0": _parse_float(qs, "b0", 0.0),
                 "chem": qs.get("chem", ["off"])[0],
                 "bw": _parse_float(qs, "bw", 32.0),
             }
@@ -159,6 +160,7 @@ class EngineHandler(BaseHTTPRequestHandler):
                 "noise": p["noise"],
                 "fov": p["fov"],
                 "motion": p["motion"],
+                "b0": p["b0"],
                 "chem": p["chem"],
                 "bw": p["bw"],
                 "chem_shift_px": res["chem_shift_px"],
