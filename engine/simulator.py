@@ -7,7 +7,7 @@ import numpy as np
 try:
     from .artifacts import add_chemical_shift_artifact, chemical_shift_pixels
     from .contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
-    from .kspace import crop_fov_labels, simulate_kspace
+    from .kspace import PF_FRACTIONS, accel_g_factor, crop_fov_labels, simulate_kspace
     from .metrics import calculate_metrics
     from .phantom import create_brain_phantom
     from .signal import simulate_signal
@@ -16,7 +16,7 @@ try:
 except ImportError:
     from artifacts import add_chemical_shift_artifact, chemical_shift_pixels
     from contrast import apply_fat_sat, apply_gadolinium, paint_pathology_2d, paint_pathology_3d
-    from kspace import crop_fov_labels, simulate_kspace
+    from kspace import PF_FRACTIONS, accel_g_factor, crop_fov_labels, simulate_kspace
     from metrics import calculate_metrics
     from phantom import create_brain_phantom
     from signal import simulate_signal
@@ -46,6 +46,9 @@ DEFAULT_PARAMS: dict[str, Any] = {
     "matrix": 256,
     "kfilter": "none",
     "kmask": "full",
+    "accel": 1,
+    "accel_method": "SENSE",
+    "pf": "full",
     "nex": 1,
     "noise": 0.0,
     "fov": 100,
@@ -91,6 +94,9 @@ def normalize_params(params: dict[str, Any] | None = None) -> dict[str, Any]:
         "matrix": max(32, min(size, int(p["matrix"]))),
         "kfilter": p["kfilter"] if p["kfilter"] in ("none", "hamming") else "none",
         "kmask": p["kmask"] if p["kmask"] in ("full", "center", "outer") else "full",
+        "accel": max(1, min(4, int(p["accel"]))),
+        "accel_method": p["accel_method"] if p["accel_method"] in ("SENSE", "GRAPPA") else "SENSE",
+        "pf": p["pf"] if p["pf"] in PF_FRACTIONS else "full",
         "nex": max(1, min(8, int(p["nex"]))),
         "noise": max(0.0, min(30.0, float(p["noise"]))),
         "fov": max(50, min(100, int(p["fov"]))),
@@ -193,12 +199,25 @@ def simulate(params: dict[str, Any] | None = None) -> dict[str, Any]:
         fov_pct=p["fov"],
         motion=p["motion"],
         fse_blur=fse_blur,
+        accel=p["accel"],
+        accel_method=p["accel_method"],
+        pf=p["pf"],
         seed=p["seed"],
     )
     view_labels = crop_fov_labels(labels, p["fov"])
     eff_etl = p["etl"] if p["sequence"] == "FSE" else 1
+    pf_frac = PF_FRACTIONS[p["pf"]]
+    g_val = accel_g_factor(p["accel"], p["accel_method"])
     metrics = calculate_metrics(
-        recon, view_labels, p["TR"], phase_encodes=p["matrix"], NEX=p["nex"], etl=eff_etl
+        recon,
+        view_labels,
+        p["TR"],
+        phase_encodes=p["matrix"],
+        NEX=p["nex"],
+        etl=eff_etl,
+        accel=p["accel"],
+        g_factor=g_val,
+        pf_frac=pf_frac,
     )
     chem_shift_px = (
         round(chemical_shift_pixels(p["field"], p["bw"], p["size"]), 1)

@@ -131,7 +131,7 @@ A minimal, part-by-part plan to build and understand an MRI physics simulation e
 - **Reference (`mrisim`):** `src/psd.py`
 - **Verify visually:** Switch between **SE**, **GRE**, **IR**, **FSE**, **bSSFP**, and **DWI** and verify each sequence draws its distinct pulse/gradient/echo timeline and updates when `TR`, `TE`, `TI`, or `ETL` change.
 
-### - [ ] Part 15: Parallel Imaging (SENSE / GRAPPA) & Partial Fourier
+### - [x] Part 15: Parallel Imaging (SENSE / GRAPPA) & Partial Fourier
 - **Goal:** Add undersampled phase-encoding acceleration (`R = 2, 3, 4`) with `g · sqrt(R)` SNR penalty and Partial Fourier (`7/8`, `6/8`, `5/8`) k-space truncation with zero-fill / Hermitian symmetry.
 - **Files to add/edit:** `engine/kspace.py`, `engine/metrics.py`, `engine/simulator.py`, `engine/api.py`, `client/engine-worker.js`, `client/simulator.html`, `client/simulator.js`.
 - **What you learn:** How scanners cut scan time by skipping k-space lines, why acceleration amplifies noise by `g · sqrt(R)`, and how Partial Fourier trades resolution/symmetry for shorter `TR`/`TE`/scan time.

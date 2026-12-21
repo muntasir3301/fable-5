@@ -142,6 +142,9 @@ const presetButtons = document.querySelectorAll(".sim-preset-btn");
 const matrixSelect = document.getElementById("matrix-select");
 const kmaskSelect = document.getElementById("kmask-select");
 const kfilterSelect = document.getElementById("kfilter-select");
+const accelSelect = document.getElementById("accel-select");
+const accelMethodSelect = document.getElementById("accel-method-select");
+const pfSelect = document.getElementById("pf-select");
 const nexSelect = document.getElementById("nex-select");
 const noiseSlider = document.getElementById("noise-slider");
 const fovSlider = document.getElementById("fov-slider");
@@ -186,6 +189,9 @@ const URL_DEFAULTS = {
   matrix: "256",
   kmask: "full",
   kfilter: "none",
+  accel: "1",
+  accel_method: "SENSE",
+  pf: "full",
   nex: "1",
   noise: "0",
   fov: "100",
@@ -550,6 +556,9 @@ function buildShareUrl() {
     matrix: matrixSelect.value,
     kmask: kmaskSelect.value,
     kfilter: kfilterSelect.value,
+    accel: accelSelect.value,
+    accel_method: accelMethodSelect.value,
+    pf: pfSelect.value,
     nex: nexSelect.value,
     noise: noiseSlider.value,
     fov: fovSlider.value,
@@ -628,6 +637,9 @@ function applyUrlState() {
   setSelect(matrixSelect, qs.get("matrix"));
   setSelect(kmaskSelect, qs.get("kmask"));
   setSelect(kfilterSelect, qs.get("kfilter"));
+  setSelect(accelSelect, qs.get("accel"));
+  setSelect(accelMethodSelect, qs.get("accel_method"));
+  setSelect(pfSelect, qs.get("pf"));
   setSelect(nexSelect, qs.get("nex"));
   setSlider(noiseSlider, qs.get("noise"));
   setSlider(fovSlider, qs.get("fov"));
@@ -869,6 +881,7 @@ function syncParamLabels() {
   noiseVal.textContent = Number(noiseSlider.value) === 0 ? "0 (Off)" : noiseSlider.value;
   fovVal.textContent = `${fovSlider.value}%`;
   motionVal.textContent = Number(motionSlider.value) === 0 ? "0 (Off)" : motionSlider.value;
+  accelMethodSelect.disabled = Number(accelSelect.value) <= 1;
   bwSelect.disabled = chemSelect.value !== "on";
   faGroup.hidden = seq !== "GRE" && seq !== "BSSFP";
   tiGroup.hidden = seq !== "IR";
@@ -1012,6 +1025,9 @@ async function loadSimulation() {
       matrix: matrixSelect.value,
       kmask: kmaskSelect.value,
       kfilter: kfilterSelect.value,
+      accel: accelSelect.value,
+      accel_method: accelMethodSelect.value,
+      pf: pfSelect.value,
       nex: nexSelect.value,
       noise: noiseSlider.value,
       fov: fovSlider.value,
@@ -1062,6 +1078,12 @@ async function loadSimulation() {
     }
     if (data.fatsat === "on") {
       metaEl.textContent += " • FatSat";
+    }
+    if (data.accel > 1) {
+      metaEl.textContent += ` • ${data.accel_method} ${data.accel}×`;
+    }
+    if (data.pf && data.pf !== "full") {
+      metaEl.textContent += ` • PF ${data.pf}`;
     }
     if (data.chem === "on") {
       metaEl.textContent += ` • Shift ${data.chem_shift_px} px`;
@@ -1317,6 +1339,16 @@ kmaskSelect.addEventListener("change", () => {
   if (viewSelect.value === "simulate") loadSimulation();
 });
 kfilterSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+accelSelect.addEventListener("change", () => {
+  syncParamLabels();
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+accelMethodSelect.addEventListener("change", () => {
+  if (viewSelect.value === "simulate") loadSimulation();
+});
+pfSelect.addEventListener("change", () => {
   if (viewSelect.value === "simulate") loadSimulation();
 });
 nexSelect.addEventListener("change", () => {

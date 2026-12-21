@@ -29,7 +29,7 @@
       <section class="hero sim-hero">
         <span class="hero-badge">
           <span class="pulse-dot" aria-hidden="true"></span>
-          Part 14 &bull; Live Pulse Sequence Diagram
+          Part 15 &bull; Parallel Imaging &amp; Partial Fourier
         </span>
         <h1>MRI Physics Simulator</h1>
         <p class="lead">
@@ -350,6 +350,33 @@
                   <option value="1" selected>1 NEX</option>
                   <option value="2">2 NEX</option>
                   <option value="4">4 NEX</option>
+                </select>
+              </div>
+            </div>
+            <div class="sim-controls">
+              <div class="sim-field">
+                <label for="accel-select">Parallel (R)</label>
+                <select id="accel-select">
+                  <option value="1" selected>1&times; (Off)</option>
+                  <option value="2">2&times;</option>
+                  <option value="3">3&times;</option>
+                  <option value="4">4&times;</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="accel-method-select">PI Method</label>
+                <select id="accel-method-select" disabled>
+                  <option value="SENSE" selected>SENSE</option>
+                  <option value="GRAPPA">GRAPPA</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="pf-select">Partial Fourier</label>
+                <select id="pf-select">
+                  <option value="full" selected>Full</option>
+                  <option value="7/8">7/8</option>
+                  <option value="6/8">6/8</option>
+                  <option value="5/8">5/8</option>
                 </select>
               </div>
             </div>
