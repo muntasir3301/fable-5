@@ -6,7 +6,7 @@
     <title>Fable-5 — MRI Physics Simulator</title>
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="sim-app">
     <header>
       <div class="header-container">
         <a href="index.html" class="logo">
@@ -26,217 +26,219 @@
       </div>
     </header>
 
-    <main class="container">
-      <section class="hero sim-hero">
-        <span class="hero-badge">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          Part 18 &bull; Interactive 3-Plane Localizer
-        </span>
-        <h1>MRI Physics Simulator</h1>
-        <p class="lead">
-          Pure Python + NumPy MRI simulator running via local Python API or
-          directly inside your browser with Pyodide. Explore Brain, Lumbar
-          Spine, Knee, and Abdomen 3D atlases across clinical sequences.
-        </p>
-        <div class="sim-context-bar" id="sim-context-bar" hidden></div>
-      </section>
-
-      <section class="sim-layout">
-        <div class="sim-left">
-          <div class="sim-viewports-grid">
-            <div class="scan-viewport">
-              <div class="viewport-bar">
-                <span class="viewport-label">MRI SIMULATOR VIEWPORT</span>
-                <span class="viewport-params" id="sim-meta">3T &bull; PHANTOM LABELS &bull; 256&times;256</span>
-              </div>
-              <div class="sim-canvas-wrap">
-                <canvas
-                  id="mri-canvas"
-                  width="256"
-                  height="256"
-                  class="sim-canvas"
-                ></canvas>
-              </div>
-              <div class="sim-tools-bar" id="viewport-tools">
-                <button type="button" class="sim-tool-btn" id="overlay-btn">Tissue Overlay</button>
-                <button type="button" class="sim-tool-btn" id="roi-btn">ROI Measure</button>
-                <button type="button" class="sim-tool-btn" id="compare-btn">Pin A (Compare)</button>
-                <button type="button" class="sim-tool-btn" id="wl-reset-btn">Reset W/L</button>
-                <button type="button" class="sim-tool-btn" id="copy-link-btn">Copy Link</button>
-              </div>
-              <div class="sim-wl-row" id="wl-controls">
-                <div class="sim-slider-group">
-                  <div class="sim-slider-head">
-                    <label for="wl-window">Window</label>
-                    <strong id="wl-window-val">1.00</strong>
-                  </div>
-                  <input id="wl-window" type="range" min="0.1" max="2.0" step="0.05" value="1.0" />
-                </div>
-                <div class="sim-slider-group">
-                  <div class="sim-slider-head">
-                    <label for="wl-level">Level</label>
-                    <strong id="wl-level-val">0.50</strong>
-                  </div>
-                  <input id="wl-level" type="range" min="0.0" max="1.0" step="0.02" value="0.5" />
-                </div>
-              </div>
-              <div class="image-caption" id="sim-caption">
-                Hover over the brain to inspect tissue T1 / T2 / PD values.
-              </div>
-            </div>
-
-            <div class="scan-viewport sim-compare-card" id="compare-card" hidden>
-              <div class="viewport-bar">
-                <span class="viewport-label">SNAPSHOT A (COMPARE)</span>
-                <span class="viewport-params" id="compare-meta">--</span>
-              </div>
-              <div class="sim-canvas-wrap">
-                <canvas
-                  id="compare-canvas"
-                  width="256"
-                  height="256"
-                  class="sim-canvas"
-                ></canvas>
-              </div>
-              <div class="image-caption">
-                Pinned reference scan for side-by-side comparison.
-              </div>
-            </div>
-
-            <div class="scan-viewport sim-kspace-card" id="kspace-card">
-              <div class="viewport-bar">
-                <span class="viewport-label">2D K-SPACE</span>
-                <span class="viewport-params" id="kspace-meta">LOG |K| &bull; 256&times;256</span>
-              </div>
-              <div class="sim-canvas-wrap">
-                <canvas
-                  id="kspace-canvas"
-                  width="256"
-                  height="256"
-                  class="sim-canvas"
-                ></canvas>
-              </div>
-              <div class="image-caption">
-                Center = image contrast &bull; Outer = sharp edges.
-              </div>
-            </div>
-          </div>
-
-          <div class="scan-viewport sim-localizer-card" id="localizer-card">
-            <div class="viewport-bar">
-              <span class="viewport-label">3-PLANE LOCALIZER</span>
-              <span class="viewport-params">Click scout to move slice &bull; Click plane to switch view</span>
-            </div>
-            <div class="sim-localizer-grid">
-              <div class="sim-scout-item">
-                <button type="button" class="sim-scout-tab is-active" data-plane="axial">
-                  AXIAL <span id="scout-val-axial">--</span>
-                </button>
-                <canvas id="scout-axial" width="128" height="128" class="sim-scout-canvas" data-plane="axial"></canvas>
-              </div>
-              <div class="sim-scout-item">
-                <button type="button" class="sim-scout-tab" data-plane="coronal">
-                  CORONAL <span id="scout-val-coronal">--</span>
-                </button>
-                <canvas id="scout-coronal" width="128" height="128" class="sim-scout-canvas" data-plane="coronal"></canvas>
-              </div>
-              <div class="sim-scout-item">
-                <button type="button" class="sim-scout-tab" data-plane="sagittal">
-                  SAGITTAL <span id="scout-val-sagittal">--</span>
-                </button>
-                <canvas id="scout-sagittal" width="128" height="128" class="sim-scout-canvas" data-plane="sagittal"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <div class="scan-viewport sim-curve-card" id="curve-card">
-            <div class="viewport-bar">
-              <span class="viewport-label">LIVE SIGNAL CURVE</span>
-              <select id="curve-axis" class="sim-curve-select" aria-label="Curve axis">
-                <option value="te" selected>Signal vs TE (T2)</option>
-                <option value="tr">Signal vs TR (T1)</option>
-              </select>
-              <span class="viewport-params" id="curve-meta" hidden></span>
-            </div>
-            <canvas
-              id="curve-canvas"
-              width="480"
-              height="190"
-              class="sim-curve-canvas"
-            ></canvas>
-            <div class="sim-metrics-row">
-              <div class="sim-kv">
-                <span>Scan Time</span>
-                <strong id="metric-time">--</strong>
-              </div>
-              <div class="sim-kv">
-                <span>WM&ndash;GM Contrast</span>
-                <strong id="metric-contrast">--</strong>
-              </div>
-              <div class="sim-kv">
-                <span>Relative SNR</span>
-                <strong id="metric-snr">--</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="scan-viewport sim-psd-card" id="psd-card">
-            <div class="viewport-bar">
-              <span class="viewport-label">PULSE SEQUENCE DIAGRAM</span>
-              <span class="viewport-params" id="psd-meta">SE &bull; TR 500 &bull; TE 15 ms</span>
-            </div>
-            <canvas
-              id="psd-canvas"
-              width="480"
-              height="220"
-              class="sim-psd-canvas"
-            ></canvas>
-          </div>
-        </div>
-
-        <aside class="panel-box sim-panel">
+    <main class="sim-shell">
+      <!-- Zone A: Left Control Dock -->
+      <aside class="sim-dock" aria-label="Scan controls">
+        <div class="sim-dock-head">
           <div class="sim-status" id="engine-status">
             Checking Python engine at http://127.0.0.1:8000...
           </div>
+          <div class="sim-context-bar" id="sim-context-bar" hidden></div>
+          <div class="sim-tabs" role="tablist" aria-label="Control groups">
+            <button
+              type="button"
+              class="sim-tab-btn is-active"
+              role="tab"
+              aria-selected="true"
+              data-sim-tab="scan"
+            >
+              Scan
+            </button>
+            <button
+              type="button"
+              class="sim-tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-sim-tab="contrast"
+            >
+              Contrast
+            </button>
+            <button
+              type="button"
+              class="sim-tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-sim-tab="quality"
+            >
+              Quality
+            </button>
+            <button
+              type="button"
+              class="sim-tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-sim-tab="tissues"
+            >
+              Tissues
+            </button>
+          </div>
+        </div>
 
-          <div class="sim-controls">
-            <div class="sim-field">
-              <label for="view-mode">Display Mode</label>
-              <select id="view-mode">
-                <option value="simulate" selected>MRI Signal Simulation</option>
-                <option value="phantom">Anatomy Labels</option>
-                <option value="gradient">Test Gradient</option>
-              </select>
+        <div class="sim-dock-body">
+          <!-- Tab: Scan -->
+          <div class="sim-tab-pane" role="tabpanel" data-sim-pane="scan">
+            <div class="sim-controls" id="anatomy-controls">
+              <div class="sim-field">
+                <label for="anatomy-select">Anatomy</label>
+                <select id="anatomy-select">
+                  <option value="brain3d" selected>Brain (3D Real)</option>
+                  <option value="spine3d">Lumbar Spine (3D Real)</option>
+                  <option value="knee3d">Knee (3D Real)</option>
+                  <option value="abdomen3d">Abdomen (3D Real)</option>
+                  <option value="phantom2d">Brain (2D Synthetic)</option>
+                </select>
+              </div>
+              <div class="sim-field" id="orient-field">
+                <label for="orient-select">Plane</label>
+                <select id="orient-select">
+                  <option value="axial" selected>Axial</option>
+                  <option value="coronal">Coronal</option>
+                  <option value="sagittal">Sagittal</option>
+                </select>
+              </div>
             </div>
 
-            <div class="sim-field">
-              <label for="field-select">Field Strength</label>
-              <select id="field-select">
-                <option value="3T" selected>3.0 T</option>
-                <option value="1.5T">1.5 T</option>
-              </select>
+            <div class="sim-slider-group" id="slice-group">
+              <div class="sim-slider-head">
+                <label for="slice-slider">Slice Position</label>
+                <strong id="slice-val">90 / 180</strong>
+              </div>
+              <input id="slice-slider" type="range" min="0" max="180" step="1" value="90" />
             </div>
+
+            <div class="sim-se-controls sim-sim-only" id="se-controls">
+              <div class="sim-field">
+                <label for="seq-select">Sequence</label>
+                <select id="seq-select">
+                  <option value="SE" selected>Spin Echo (SE)</option>
+                  <option value="FSE">Fast Spin Echo (FSE)</option>
+                  <option value="GRE">Gradient Echo (GRE)</option>
+                  <option value="BSSFP">Balanced SSFP (bSSFP)</option>
+                  <option value="IR">Inversion Recovery (IR)</option>
+                  <option value="DWI">Diffusion (DWI / ADC)</option>
+                  <option value="DIXON">Dixon (Fat&ndash;Water)</option>
+                  <option value="QMRI">qMRI (T1 / T2 Map)</option>
+                </select>
+              </div>
+
+              <div class="sim-group-label">Clinical Presets</div>
+              <div class="sim-presets">
+                <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="500" data-te="15">T1w</button>
+                <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="4000" data-te="100">T2w</button>
+                <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="3000" data-te="15">PDw</button>
+                <button type="button" class="sim-preset-btn" data-seq="FSE" data-tr="4000" data-te="100" data-etl="16">FSE T2</button>
+                <button type="button" class="sim-preset-btn" data-seq="GRE" data-tr="100" data-te="15" data-fa="20">GRE</button>
+                <button type="button" class="sim-preset-btn" data-seq="BSSFP" data-tr="10" data-te="5" data-fa="45">bSSFP</button>
+                <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="9000" data-te="100" data-ti="2550">FLAIR</button>
+                <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="4000" data-te="40" data-ti="255">STIR</button>
+                <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="dwi">DWI</button>
+                <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="adc">ADC</button>
+                <button type="button" class="sim-preset-btn" data-seq="DIXON" data-tr="100" data-te="5" data-fa="30" data-dixonmode="water">Dixon W</button>
+                <button type="button" class="sim-preset-btn" data-seq="DIXON" data-tr="100" data-te="5" data-fa="30" data-dixonmode="fat">Dixon F</button>
+                <button type="button" class="sim-preset-btn" data-seq="QMRI" data-tr="20" data-te="2" data-qmrimode="t1_map">T1 Map</button>
+                <button type="button" class="sim-preset-btn" data-seq="QMRI" data-tr="4000" data-te="20" data-qmrimode="t2_map">T2 Map</button>
+              </div>
+
+              <div class="sim-group-label">Timing Parameters</div>
+              <div class="sim-slider-group">
+                <div class="sim-slider-head">
+                  <label for="tr-slider">TR (Repetition Time)</label>
+                  <strong id="tr-val">500 ms</strong>
+                </div>
+                <input id="tr-slider" type="range" min="5" max="9000" step="5" value="500" />
+              </div>
+
+              <div class="sim-slider-group">
+                <div class="sim-slider-head">
+                  <label for="te-slider">TE (Echo Time)</label>
+                  <strong id="te-val">15 ms</strong>
+                </div>
+                <input id="te-slider" type="range" min="2" max="200" step="1" value="15" />
+              </div>
+
+              <div class="sim-slider-group" id="fa-group" hidden>
+                <div class="sim-slider-head">
+                  <label for="fa-slider">Flip Angle (FA)</label>
+                  <strong id="fa-val">30&deg;</strong>
+                </div>
+                <input id="fa-slider" type="range" min="5" max="90" step="5" value="30" />
+              </div>
+
+              <div class="sim-slider-group" id="ti-group" hidden>
+                <div class="sim-slider-head">
+                  <label for="ti-slider">TI (Inversion Time)</label>
+                  <strong id="ti-val">2550 ms</strong>
+                </div>
+                <input id="ti-slider" type="range" min="50" max="3500" step="5" value="2550" />
+              </div>
+
+              <div class="sim-slider-group" id="etl-group" hidden>
+                <div class="sim-slider-head">
+                  <label for="etl-slider">Echo Train Length (ETL)</label>
+                  <strong id="etl-val">16</strong>
+                </div>
+                <input id="etl-slider" type="range" min="2" max="32" step="2" value="16" />
+              </div>
+
+              <div class="sim-field" id="dwimode-field" hidden>
+                <label for="dwimode-select">DWI Display</label>
+                <select id="dwimode-select">
+                  <option value="dwi" selected>DWI Image</option>
+                  <option value="adc">ADC Map</option>
+                </select>
+              </div>
+
+              <div class="sim-field" id="dixonmode-field" hidden>
+                <label for="dixonmode-select">Dixon Display</label>
+                <select id="dixonmode-select">
+                  <option value="water" selected>Water-Only</option>
+                  <option value="fat">Fat-Only</option>
+                  <option value="in_phase">In-Phase (W + F)</option>
+                  <option value="opposed_phase">Opposed-Phase (|W &minus; F|)</option>
+                  <option value="fat_fraction">Fat Fraction (%)</option>
+                </select>
+              </div>
+
+              <div class="sim-field" id="qmrimode-field" hidden>
+                <label for="qmrimode-select">qMRI Map</label>
+                <select id="qmrimode-select">
+                  <option value="t1_map" selected>T1 Map (VFA, ms)</option>
+                  <option value="t2_map">T2 Map (Multi-Echo, ms)</option>
+                </select>
+              </div>
+
+              <div class="sim-slider-group" id="bval-group" hidden>
+                <div class="sim-slider-head">
+                  <label for="bval-slider">b-value</label>
+                  <strong id="bval-val">1000 s/mm&sup2;</strong>
+                </div>
+                <input id="bval-slider" type="range" min="0" max="2000" step="100" value="1000" />
+              </div>
+            </div>
+
+            <p class="sim-tab-note" data-sim-note hidden>
+              Switch Display Mode to MRI Signal Simulation (in Contrast tab) to edit sequence parameters.
+            </p>
           </div>
 
-          <div class="sim-controls" id="anatomy-controls">
-            <div class="sim-field">
-              <label for="anatomy-select">Anatomy</label>
-              <select id="anatomy-select">
-                <option value="brain3d" selected>Brain (3D Real)</option>
-                <option value="spine3d">Lumbar Spine (3D Real)</option>
-                <option value="knee3d">Knee (3D Real)</option>
-                <option value="abdomen3d">Abdomen (3D Real)</option>
-                <option value="phantom2d">Brain (2D Synthetic)</option>
-              </select>
-            </div>
-
-            <div class="sim-field" id="orient-field">
-              <label for="orient-select">Plane</label>
-              <select id="orient-select">
-                <option value="axial" selected>Axial</option>
-                <option value="coronal">Coronal</option>
-                <option value="sagittal">Sagittal</option>
-              </select>
+          <!-- Tab: Contrast -->
+          <div class="sim-tab-pane" role="tabpanel" data-sim-pane="contrast" hidden>
+            <div class="sim-controls">
+              <div class="sim-field">
+                <label for="field-select">Field Strength</label>
+                <select id="field-select">
+                  <option value="3T" selected>3.0 T</option>
+                  <option value="1.5T">1.5 T</option>
+                </select>
+              </div>
+              <div class="sim-field">
+                <label for="view-mode">Display Mode</label>
+                <select id="view-mode">
+                  <option value="simulate" selected>MRI Signal Simulation</option>
+                  <option value="phantom">Anatomy Labels</option>
+                  <option value="gradient">Test Gradient</option>
+                </select>
+              </div>
             </div>
 
             <div class="sim-field" id="pathology-field">
@@ -249,113 +251,8 @@
                 <option value="hemorrhage">Microhaemorrhage (GRE)</option>
               </select>
             </div>
-          </div>
 
-          <div class="sim-slider-group" id="slice-group">
-            <div class="sim-slider-head">
-              <label for="slice-slider">Slice Position</label>
-              <strong id="slice-val">90 / 180</strong>
-            </div>
-            <input id="slice-slider" type="range" min="0" max="180" step="1" value="90" />
-          </div>
-
-          <div class="sim-se-controls" id="se-controls">
-            <div class="sim-field">
-              <label for="seq-select">Sequence</label>
-              <select id="seq-select">
-                <option value="SE" selected>Spin Echo (SE)</option>
-                <option value="FSE">Fast Spin Echo (FSE)</option>
-                <option value="GRE">Gradient Echo (GRE)</option>
-                <option value="BSSFP">Balanced SSFP (bSSFP)</option>
-                <option value="IR">Inversion Recovery (IR)</option>
-                <option value="DWI">Diffusion (DWI / ADC)</option>
-                <option value="DIXON">Dixon (Fat&ndash;Water)</option>
-                <option value="QMRI">qMRI (T1 / T2 Map)</option>
-              </select>
-            </div>
-            <div class="sim-presets">
-              <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="500" data-te="15">T1w</button>
-              <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="4000" data-te="100">T2w</button>
-              <button type="button" class="sim-preset-btn" data-seq="SE" data-tr="3000" data-te="15">PDw</button>
-              <button type="button" class="sim-preset-btn" data-seq="FSE" data-tr="4000" data-te="100" data-etl="16">FSE T2</button>
-              <button type="button" class="sim-preset-btn" data-seq="GRE" data-tr="100" data-te="15" data-fa="20">GRE</button>
-              <button type="button" class="sim-preset-btn" data-seq="BSSFP" data-tr="10" data-te="5" data-fa="45">bSSFP</button>
-              <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="9000" data-te="100" data-ti="2550">FLAIR</button>
-              <button type="button" class="sim-preset-btn" data-seq="IR" data-tr="4000" data-te="40" data-ti="255">STIR</button>
-              <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="dwi">DWI</button>
-              <button type="button" class="sim-preset-btn" data-seq="DWI" data-tr="6000" data-te="80" data-bval="1000" data-dwimode="adc">ADC</button>
-              <button type="button" class="sim-preset-btn" data-seq="DIXON" data-tr="100" data-te="5" data-fa="30" data-dixonmode="water">Dixon W</button>
-              <button type="button" class="sim-preset-btn" data-seq="DIXON" data-tr="100" data-te="5" data-fa="30" data-dixonmode="fat">Dixon F</button>
-              <button type="button" class="sim-preset-btn" data-seq="QMRI" data-tr="20" data-te="2" data-qmrimode="t1_map">T1 Map</button>
-              <button type="button" class="sim-preset-btn" data-seq="QMRI" data-tr="4000" data-te="20" data-qmrimode="t2_map">T2 Map</button>
-            </div>
-            <div class="sim-slider-group">
-              <div class="sim-slider-head">
-                <label for="tr-slider">TR (Repetition Time)</label>
-                <strong id="tr-val">500 ms</strong>
-              </div>
-              <input id="tr-slider" type="range" min="5" max="9000" step="5" value="500" />
-            </div>
-            <div class="sim-slider-group">
-              <div class="sim-slider-head">
-                <label for="te-slider">TE (Echo Time)</label>
-                <strong id="te-val">15 ms</strong>
-              </div>
-              <input id="te-slider" type="range" min="2" max="200" step="1" value="15" />
-            </div>
-            <div class="sim-slider-group" id="fa-group" hidden>
-              <div class="sim-slider-head">
-                <label for="fa-slider">Flip Angle (FA)</label>
-                <strong id="fa-val">30&deg;</strong>
-              </div>
-              <input id="fa-slider" type="range" min="5" max="90" step="5" value="30" />
-            </div>
-            <div class="sim-slider-group" id="ti-group" hidden>
-              <div class="sim-slider-head">
-                <label for="ti-slider">TI (Inversion Time)</label>
-                <strong id="ti-val">2550 ms</strong>
-              </div>
-              <input id="ti-slider" type="range" min="50" max="3500" step="5" value="2550" />
-            </div>
-            <div class="sim-slider-group" id="etl-group" hidden>
-              <div class="sim-slider-head">
-                <label for="etl-slider">Echo Train Length (ETL)</label>
-                <strong id="etl-val">16</strong>
-              </div>
-              <input id="etl-slider" type="range" min="2" max="32" step="2" value="16" />
-            </div>
-            <div class="sim-field" id="dwimode-field" hidden>
-              <label for="dwimode-select">DWI Display</label>
-              <select id="dwimode-select">
-                <option value="dwi" selected>DWI Image</option>
-                <option value="adc">ADC Map</option>
-              </select>
-            </div>
-            <div class="sim-field" id="dixonmode-field" hidden>
-              <label for="dixonmode-select">Dixon Display</label>
-              <select id="dixonmode-select">
-                <option value="water" selected>Water-Only</option>
-                <option value="fat">Fat-Only</option>
-                <option value="in_phase">In-Phase (W + F)</option>
-                <option value="opposed_phase">Opposed-Phase (|W &minus; F|)</option>
-                <option value="fat_fraction">Fat Fraction (%)</option>
-              </select>
-            </div>
-            <div class="sim-field" id="qmrimode-field" hidden>
-              <label for="qmrimode-select">qMRI Map</label>
-              <select id="qmrimode-select">
-                <option value="t1_map" selected>T1 Map (VFA, ms)</option>
-                <option value="t2_map">T2 Map (Multi-Echo, ms)</option>
-              </select>
-            </div>
-            <div class="sim-slider-group" id="bval-group" hidden>
-              <div class="sim-slider-head">
-                <label for="bval-slider">b-value</label>
-                <strong id="bval-val">1000 s/mm&sup2;</strong>
-              </div>
-              <input id="bval-slider" type="range" min="0" max="2000" step="100" value="1000" />
-            </div>
-            <div class="sim-controls">
+            <div class="sim-controls sim-sim-only">
               <div class="sim-field">
                 <label for="gd-select">Gadolinium (Gd)</label>
                 <select id="gd-select">
@@ -372,169 +269,145 @@
                 </select>
               </div>
             </div>
-            <div class="sim-controls">
-              <div class="sim-field">
-                <label for="matrix-select">Matrix Size</label>
-                <select id="matrix-select">
-                  <option value="256" selected>256&times;256</option>
-                  <option value="128">128&times;128</option>
-                  <option value="64">64&times;64</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="kmask-select">k-space Mask</label>
-                <select id="kmask-select">
-                  <option value="full" selected>Full k-space</option>
-                  <option value="center">Center Only</option>
-                  <option value="outer">Outer Only</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="kfilter-select">Apodisation</label>
-                <select id="kfilter-select">
-                  <option value="none" selected>No Filter</option>
-                  <option value="hamming">Hamming</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="nex-select">Averages (NEX)</label>
-                <select id="nex-select">
-                  <option value="1" selected>1 NEX</option>
-                  <option value="2">2 NEX</option>
-                  <option value="4">4 NEX</option>
-                </select>
-              </div>
-            </div>
-            <div class="sim-controls">
-              <div class="sim-field">
-                <label for="accel-select">Parallel (R)</label>
-                <select id="accel-select">
-                  <option value="1" selected>1&times; (Off)</option>
-                  <option value="2">2&times;</option>
-                  <option value="3">3&times;</option>
-                  <option value="4">4&times;</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="accel-method-select">PI Method</label>
-                <select id="accel-method-select" disabled>
-                  <option value="SENSE" selected>SENSE</option>
-                  <option value="GRAPPA">GRAPPA</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="pf-select">Partial Fourier</label>
-                <select id="pf-select">
-                  <option value="full" selected>Full</option>
-                  <option value="7/8">7/8</option>
-                  <option value="6/8">6/8</option>
-                  <option value="5/8">5/8</option>
-                </select>
-              </div>
-            </div>
-            <div class="sim-slider-group">
-              <div class="sim-slider-head">
-                <label for="noise-slider">Rician Noise</label>
-                <strong id="noise-val">0 (Off)</strong>
-              </div>
-              <input id="noise-slider" type="range" min="0" max="20" step="1" value="0" />
-            </div>
-            <div class="sim-slider-group">
-              <div class="sim-slider-head">
-                <label for="fov-slider">FOV (Wraparound)</label>
-                <strong id="fov-val">100%</strong>
-              </div>
-              <input id="fov-slider" type="range" min="50" max="100" step="5" value="100" />
-            </div>
-            <div class="sim-slider-group">
-              <div class="sim-slider-head">
-                <label for="motion-slider">Motion Ghosting</label>
-                <strong id="motion-val">0 (Off)</strong>
-              </div>
-              <input id="motion-slider" type="range" min="0" max="5" step="0.5" value="0" />
-            </div>
-            <div class="sim-slider-group">
-              <div class="sim-slider-head">
-                <label for="b0-slider">B0 Inhomogeneity</label>
-                <strong id="b0-val">0 (Off)</strong>
-              </div>
-              <input id="b0-slider" type="range" min="0" max="3" step="0.25" value="0" />
-            </div>
-            <div class="sim-controls">
-              <div class="sim-field">
-                <label for="chem-select">Chemical Shift</label>
-                <select id="chem-select">
-                  <option value="off" selected>Off</option>
-                  <option value="on">On (Fat Shift)</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="bw-select">Bandwidth</label>
-                <select id="bw-select" disabled>
-                  <option value="16">16 kHz (Large)</option>
-                  <option value="32" selected>32 kHz (Medium)</option>
-                  <option value="64">64 kHz (Small)</option>
-                </select>
-              </div>
-            </div>
           </div>
 
-          <div class="sim-section">
-            <h2>Pixel Inspector</h2>
-            <div class="sim-inspector-grid" id="pixel-inspector">
-              <div class="sim-kv">
-                <span>Coords</span>
-                <strong id="insp-xy">--</strong>
+          <!-- Tab: Quality -->
+          <div class="sim-tab-pane" role="tabpanel" data-sim-pane="quality" hidden>
+            <div class="sim-se-controls sim-sim-only">
+              <div class="sim-group-label">Acquisition &amp; Parallel Imaging</div>
+              <div class="sim-controls">
+                <div class="sim-field">
+                  <label for="matrix-select">Matrix Size</label>
+                  <select id="matrix-select">
+                    <option value="256" selected>256&times;256</option>
+                    <option value="128">128&times;128</option>
+                    <option value="64">64&times;64</option>
+                  </select>
+                </div>
+                <div class="sim-field">
+                  <label for="nex-select">Averages (NEX)</label>
+                  <select id="nex-select">
+                    <option value="1" selected>1 NEX</option>
+                    <option value="2">2 NEX</option>
+                    <option value="4">4 NEX</option>
+                  </select>
+                </div>
+                <div class="sim-field">
+                  <label for="accel-select">Parallel (R)</label>
+                  <select id="accel-select">
+                    <option value="1" selected>1&times; (Off)</option>
+                    <option value="2">2&times;</option>
+                    <option value="3">3&times;</option>
+                    <option value="4">4&times;</option>
+                  </select>
+                </div>
+                <div class="sim-field">
+                  <label for="accel-method-select">PI Method</label>
+                  <select id="accel-method-select" disabled>
+                    <option value="SENSE" selected>SENSE</option>
+                    <option value="GRAPPA">GRAPPA</option>
+                  </select>
+                </div>
+                <div class="sim-field">
+                  <label for="pf-select">Partial Fourier</label>
+                  <select id="pf-select">
+                    <option value="full" selected>Full</option>
+                    <option value="7/8">7/8</option>
+                    <option value="6/8">6/8</option>
+                    <option value="5/8">5/8</option>
+                  </select>
+                </div>
               </div>
-              <div class="sim-kv">
-                <span>Tissue</span>
-                <strong id="insp-name">Hover canvas</strong>
+
+              <div class="sim-group-label">k-space Filtering</div>
+              <div class="sim-controls">
+                <div class="sim-field">
+                  <label for="kmask-select">k-space Mask</label>
+                  <select id="kmask-select">
+                    <option value="full" selected>Full k-space</option>
+                    <option value="center">Center Only</option>
+                    <option value="outer">Outer Only</option>
+                  </select>
+                </div>
+                <div class="sim-field">
+                  <label for="kfilter-select">Apodisation</label>
+                  <select id="kfilter-select">
+                    <option value="none" selected>No Filter</option>
+                    <option value="hamming">Hamming</option>
+                  </select>
+                </div>
               </div>
-              <div class="sim-kv">
-                <span>Label ID</span>
-                <strong id="insp-id">--</strong>
+
+              <div class="sim-group-label">Noise &amp; Artifacts</div>
+              <div class="sim-slider-group">
+                <div class="sim-slider-head">
+                  <label for="noise-slider">Rician Noise</label>
+                  <strong id="noise-val">0 (Off)</strong>
+                </div>
+                <input id="noise-slider" type="range" min="0" max="20" step="1" value="0" />
               </div>
-              <div class="sim-kv">
-                <span>T1 / T2</span>
-                <strong id="insp-t12">--</strong>
+
+              <div class="sim-slider-group">
+                <div class="sim-slider-head">
+                  <label for="fov-slider">FOV (Wraparound)</label>
+                  <strong id="fov-val">100%</strong>
+                </div>
+                <input id="fov-slider" type="range" min="50" max="100" step="5" value="100" />
               </div>
-              <div class="sim-kv">
-                <span>T2*</span>
-                <strong id="insp-t2star">--</strong>
+
+              <div class="sim-slider-group">
+                <div class="sim-slider-head">
+                  <label for="motion-slider">Motion Ghosting</label>
+                  <strong id="motion-val">0 (Off)</strong>
+                </div>
+                <input id="motion-slider" type="range" min="0" max="5" step="0.5" value="0" />
               </div>
-              <div class="sim-kv">
-                <span>PD</span>
-                <strong id="insp-pd">--</strong>
+
+              <div class="sim-slider-group">
+                <div class="sim-slider-head">
+                  <label for="b0-slider">B0 Inhomogeneity</label>
+                  <strong id="b0-val">0 (Off)</strong>
+                </div>
+                <input id="b0-slider" type="range" min="0" max="3" step="0.25" value="0" />
               </div>
-              <div class="sim-kv">
-                <span>ADC</span>
-                <strong id="insp-adc">--</strong>
-              </div>
-              <div class="sim-kv">
-                <span>Signal</span>
-                <strong id="insp-sig">--</strong>
+
+              <div class="sim-controls">
+                <div class="sim-field">
+                  <label for="chem-select">Chemical Shift</label>
+                  <select id="chem-select">
+                    <option value="off" selected>Off</option>
+                    <option value="on">On (Fat Shift)</option>
+                  </select>
+                </div>
+                <div class="sim-field">
+                  <label for="bw-select">Bandwidth</label>
+                  <select id="bw-select" disabled>
+                    <option value="16">16 kHz (Large)</option>
+                    <option value="32" selected>32 kHz (Medium)</option>
+                    <option value="64">64 kHz (Small)</option>
+                  </select>
+                </div>
               </div>
             </div>
-            <div class="sim-math-box" id="math-box">
-              <div class="sim-math-head">
-                <span>Active Equation</span>
-                <strong id="math-seq">SE</strong>
-              </div>
-              <div class="sim-math-formula" id="math-formula"></div>
-              <div class="sim-math-eval" id="math-eval">Hover over a tissue pixel to plug in values.</div>
-            </div>
+
+            <p class="sim-tab-note" data-sim-note hidden>
+              Switch Display Mode to MRI Signal Simulation to adjust acquisition and artifact settings.
+            </p>
           </div>
 
-          <div class="sim-section">
-            <h2>Tissue Table (<span id="tissue-field-label">3T</span>)</h2>
+          <!-- Tab: Tissues -->
+          <div class="sim-tab-pane" role="tabpanel" data-sim-pane="tissues" hidden>
+            <div class="sim-group-label">
+              Tissue Properties (<span id="tissue-field-label">3T</span>)
+            </div>
             <div class="sim-table-wrap">
               <table class="sim-table">
                 <thead>
                   <tr>
                     <th>ID</th>
                     <th>Tissue</th>
-                    <th>T1 (ms)</th>
-                    <th>T2 (ms)</th>
+                    <th>T1</th>
+                    <th>T2</th>
                     <th>PD</th>
                   </tr>
                 </thead>
@@ -546,25 +419,222 @@
               </table>
             </div>
           </div>
-        </aside>
-      </section>
-    </main>
-
-    <footer>
-      <div class="footer-inner">
-        <p>&copy; 2026 Fable-5 Project &bull; Interactive MRI Physics Learning Platform</p>
-        <div class="footer-links">
-          <a href="index.html">Home</a>
-          <a href="simulator.html">Simulator</a>
-          <a href="protocol.html">Planner</a>
-          <a href="courses.html">Courses</a>
-          <a href="quiz.html">Quiz</a>
-          <a href="reference.html">Reference</a>
-          <a href="login.html">Login</a>
-          <a href="register.html">Register</a>
         </div>
-      </div>
-    </footer>
+      </aside>
+
+      <!-- Zone B: Center Viewport Stage -->
+      <section class="sim-stage" aria-label="MRI viewport">
+        <div class="sim-stage-head">
+          <span class="sim-stage-meta" id="sim-meta">3T &bull; BRAIN AXIAL &bull; 256&times;256</span>
+          <div class="sim-stage-tools" id="viewport-tools">
+            <button type="button" class="sim-tool-btn" id="overlay-btn">Overlay</button>
+            <button type="button" class="sim-tool-btn" id="roi-btn">ROI</button>
+            <button type="button" class="sim-tool-btn" id="compare-btn">Compare</button>
+            <button type="button" class="sim-tool-btn" id="wl-reset-btn">Reset W/L</button>
+            <button type="button" class="sim-tool-btn" id="copy-link-btn">Copy Link</button>
+            <span class="sim-tool-sep" aria-hidden="true"></span>
+            <button type="button" class="sim-tool-btn" id="toggle-localizer" data-panel="localizer">3-Plane</button>
+            <button type="button" class="sim-tool-btn" id="toggle-kspace" data-panel="kspace">k-space</button>
+            <button type="button" class="sim-tool-btn" id="toggle-curve" data-panel="curve">Curve</button>
+            <button type="button" class="sim-tool-btn" id="toggle-psd" data-panel="psd">PSD</button>
+          </div>
+        </div>
+
+        <div class="sim-stage-main">
+          <div class="sim-view-cell">
+            <canvas
+              id="mri-canvas"
+              width="256"
+              height="256"
+              class="sim-stage-canvas"
+            ></canvas>
+          </div>
+          <div class="sim-view-cell sim-compare-cell" id="compare-card" hidden>
+            <span class="sim-view-badge">A &bull; <span id="compare-meta">--</span></span>
+            <canvas
+              id="compare-canvas"
+              width="256"
+              height="256"
+              class="sim-stage-canvas"
+            ></canvas>
+          </div>
+        </div>
+
+        <div class="sim-stage-foot" id="wl-controls">
+          <div class="sim-wl-inline">
+            <div class="sim-slider-group">
+              <div class="sim-slider-head">
+                <label for="wl-window">W</label>
+                <strong id="wl-window-val">1.00</strong>
+              </div>
+              <input id="wl-window" type="range" min="0.1" max="2.0" step="0.05" value="1.0" />
+            </div>
+            <div class="sim-slider-group">
+              <div class="sim-slider-head">
+                <label for="wl-level">L</label>
+                <strong id="wl-level-val">0.50</strong>
+              </div>
+              <input id="wl-level" type="range" min="0.0" max="1.0" step="0.02" value="0.5" />
+            </div>
+          </div>
+          <span class="sim-stage-caption" id="sim-caption">
+            Hover image to inspect tissue &bull; Drag to Window/Level
+          </span>
+        </div>
+
+        <div class="sim-drawer" id="sim-drawer" hidden>
+          <div class="sim-drawer-card" id="localizer-card" hidden>
+            <div class="sim-drawer-head">
+              <span>3-PLANE LOCALIZER</span>
+            </div>
+            <div class="sim-localizer-grid">
+              <div class="sim-scout-item">
+                <button type="button" class="sim-scout-tab is-active" data-plane="axial">
+                  AX <span id="scout-val-axial">--</span>
+                </button>
+                <canvas id="scout-axial" width="128" height="128" class="sim-scout-canvas" data-plane="axial"></canvas>
+              </div>
+              <div class="sim-scout-item">
+                <button type="button" class="sim-scout-tab" data-plane="coronal">
+                  COR <span id="scout-val-coronal">--</span>
+                </button>
+                <canvas id="scout-coronal" width="128" height="128" class="sim-scout-canvas" data-plane="coronal"></canvas>
+              </div>
+              <div class="sim-scout-item">
+                <button type="button" class="sim-scout-tab" data-plane="sagittal">
+                  SAG <span id="scout-val-sagittal">--</span>
+                </button>
+                <canvas id="scout-sagittal" width="128" height="128" class="sim-scout-canvas" data-plane="sagittal"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-drawer-card" id="kspace-card" hidden>
+            <div class="sim-drawer-head">
+              <span>2D K-SPACE</span>
+              <span class="viewport-params" id="kspace-meta">LOG |K| &bull; 256&times;256</span>
+            </div>
+            <div class="sim-drawer-canvas-wrap">
+              <canvas
+                id="kspace-canvas"
+                width="256"
+                height="256"
+                class="sim-drawer-square"
+              ></canvas>
+            </div>
+          </div>
+
+          <div class="sim-drawer-card" id="curve-card" hidden>
+            <div class="sim-drawer-head">
+              <span>SIGNAL CURVE</span>
+              <select id="curve-axis" class="sim-curve-select" aria-label="Curve axis">
+                <option value="te" selected>vs TE (T2)</option>
+                <option value="tr">vs TR (T1)</option>
+              </select>
+              <span class="viewport-params" id="curve-meta" hidden></span>
+            </div>
+            <div class="sim-drawer-plot-wrap">
+              <canvas
+                id="curve-canvas"
+                width="480"
+                height="190"
+                class="sim-drawer-plot"
+              ></canvas>
+            </div>
+          </div>
+
+          <div class="sim-drawer-card" id="psd-card" hidden>
+            <div class="sim-drawer-head">
+              <span>PULSE SEQUENCE</span>
+              <span class="viewport-params" id="psd-meta">SE &bull; TR 500 &bull; TE 15 ms</span>
+            </div>
+            <div class="sim-drawer-plot-wrap">
+              <canvas
+                id="psd-canvas"
+                width="480"
+                height="220"
+                class="sim-drawer-plot"
+              ></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Zone C: Right Readout & Inspector Dock -->
+      <aside class="sim-inspector" aria-label="Live metrics and pixel inspector">
+        <div class="sim-metrics-chips">
+          <div class="sim-metric-chip">
+            <span>SCAN TIME</span>
+            <strong id="metric-time">--</strong>
+          </div>
+          <div class="sim-metric-chip">
+            <span>REL. SNR</span>
+            <strong id="metric-snr">--</strong>
+          </div>
+          <div class="sim-metric-chip sim-chip-wide">
+            <span>WM&ndash;GM CONTRAST</span>
+            <strong id="metric-contrast">--</strong>
+          </div>
+        </div>
+
+        <div class="sim-section">
+          <h2>Pixel Inspector</h2>
+          <div class="sim-inspector-grid" id="pixel-inspector">
+            <div class="sim-kv sim-kv-wide">
+              <span>Tissue</span>
+              <strong id="insp-name">Hover image</strong>
+            </div>
+            <div class="sim-kv">
+              <span>Signal</span>
+              <strong id="insp-sig">--</strong>
+            </div>
+            <div class="sim-kv">
+              <span>Coords</span>
+              <strong id="insp-xy">--</strong>
+            </div>
+            <div class="sim-kv">
+              <span>T1 / T2</span>
+              <strong id="insp-t12">--</strong>
+            </div>
+            <div class="sim-kv">
+              <span>T2*</span>
+              <strong id="insp-t2star">--</strong>
+            </div>
+            <div class="sim-kv">
+              <span>PD</span>
+              <strong id="insp-pd">--</strong>
+            </div>
+            <div class="sim-kv">
+              <span>ADC</span>
+              <strong id="insp-adc">--</strong>
+            </div>
+            <div class="sim-kv">
+              <span>Label ID</span>
+              <strong id="insp-id">--</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-math-box" id="math-box">
+          <div class="sim-math-head">
+            <span>Active Equation</span>
+            <strong id="math-seq">SE</strong>
+          </div>
+          <div class="sim-math-formula" id="math-formula"></div>
+          <div class="sim-math-eval" id="math-eval">Hover over a tissue pixel to plug in values.</div>
+        </div>
+
+        <div class="sim-legend">
+          <h2>Viewer Controls</h2>
+          <dl>
+            <dt>Drag</dt><dd>Window / Level</dd>
+            <dt>Scroll</dt><dd>Change Slice</dd>
+            <dt>Hover</dt><dd>Inspect Tissue</dd>
+            <dt>Dbl-click</dt><dd>Reset W/L</dd>
+          </dl>
+        </div>
+      </aside>
+    </main>
 
     <script src="auth.js"></script>
     <script src="psd.js"></script>

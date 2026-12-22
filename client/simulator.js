@@ -118,6 +118,12 @@ const metricSnr = document.getElementById("metric-snr");
 const metaEl = document.getElementById("sim-meta");
 const statusEl = document.getElementById("engine-status");
 const simContextBar = document.getElementById("sim-context-bar");
+const simDrawer = document.getElementById("sim-drawer");
+const simTabBtns = document.querySelectorAll("[data-sim-tab]");
+const simTabPanes = document.querySelectorAll("[data-sim-pane]");
+const simOnlyBlocks = document.querySelectorAll(".sim-sim-only");
+const simOnlyNotes = document.querySelectorAll("[data-sim-note]");
+const panelToggleBtns = document.querySelectorAll("[data-panel]");
 const viewSelect = document.getElementById("view-mode");
 const fieldSelect = document.getElementById("field-select");
 const anatomyControls = document.getElementById("anatomy-controls");
@@ -235,8 +241,10 @@ let showOverlay = false;
 let roiMode = false;
 let roiDragStart = null;
 let roiBox = null;
+let wlDrag = null;
 let windowWidth = 1.0;
 let windowLevel = 0.5;
+const openPanels = { localizer: false, kspace: false, curve: false, psd: false };
 let engineMode = null;
 let engineDetectPromise = null;
 let pyWorker = null;
@@ -689,6 +697,7 @@ function applyUrlState() {
         if (btn.dataset.dwimode) dwimodeSelect.value = btn.dataset.dwimode;
         if (btn.dataset.dixonmode) dixonmodeSelect.value = btn.dataset.dixonmode;
         if (btn.dataset.qmrimode) qmrimodeSelect.value = btn.dataset.qmrimode;
+        presetButtons.forEach((b) => b.classList.toggle("is-active", b === btn));
         break;
       }
     }
@@ -890,9 +899,12 @@ function redrawScouts() {
 }
 
 async function loadScouts(resetCoords = false) {
-  const show = viewSelect.value !== "gradient" && anatomySelect.value !== "phantom2d";
-  localizerCard.hidden = !show;
-  if (!show) return;
+  const canShow =
+    openPanels.localizer &&
+    viewSelect.value !== "gradient" &&
+    anatomySelect.value !== "phantom2d";
+  syncDrawerPanels();
+  if (!canShow) return;
 
   const anatomy = anatomySelect.value;
   const changing = resetCoords || scoutState.anatomy !== anatomy;
@@ -1002,7 +1014,7 @@ function evalTissueSignal(t, seq, tr, te, fa, ti, bval) {
 }
 
 function drawSignalCurve() {
-  if (!currentTissues || viewSelect.value !== "simulate") return;
+  if (!currentTissues || viewSelect.value !== "simulate" || !openPanels.curve) return;
 
   const seq = seqSelect.value;
   const tr = Number(trSlider.value);
@@ -1188,9 +1200,13 @@ function syncParamLabels() {
 }
 
 function renderPsd() {
-  const isSim = viewSelect.value === "simulate";
-  psdCard.hidden = !isSim;
-  if (!isSim || typeof window.drawPulseSequenceDiagram !== "function") return;
+  if (
+    viewSelect.value !== "simulate" ||
+    !openPanels.psd ||
+    typeof window.drawPulseSequenceDiagram !== "function"
+  ) {
+    return;
+  }
 
   const seq = seqSelect.value;
   const tr = Number(trSlider.value);
@@ -1455,13 +1471,46 @@ function loadActiveView() {
   else if (viewSelect.value === "phantom") loadPhantom();
 }
 
+function syncDrawerPanels() {
+  const isSim = viewSelect.value === "simulate";
+  const canLocalizer =
+    viewSelect.value !== "gradient" && anatomySelect.value !== "phantom2d";
+
+  localizerCard.hidden = !(openPanels.localizer && canLocalizer);
+  kspaceCard.hidden = !(openPanels.kspace && isSim);
+  curveCard.hidden = !(openPanels.curve && isSim);
+  psdCard.hidden = !(openPanels.psd && isSim);
+
+  panelToggleBtns.forEach((btn) => {
+    const name = btn.dataset.panel;
+    const avail = name === "localizer" ? canLocalizer : isSim;
+    btn.disabled = !avail;
+    btn.classList.toggle("is-active", avail && !!openPanels[name]);
+  });
+
+  if (simDrawer) {
+    simDrawer.hidden =
+      localizerCard.hidden &&
+      kspaceCard.hidden &&
+      curveCard.hidden &&
+      psdCard.hidden;
+  }
+}
+
+function clearActivePreset() {
+  presetButtons.forEach((b) => b.classList.remove("is-active"));
+}
+
 function refreshView() {
   const isSim = viewSelect.value === "simulate";
   seControls.hidden = !isSim;
-  kspaceCard.hidden = !isSim;
-  curveCard.hidden = !isSim;
-  psdCard.hidden = !isSim;
-  localizerCard.hidden = viewSelect.value === "gradient" || anatomySelect.value === "phantom2d";
+  simOnlyBlocks.forEach((el) => {
+    el.hidden = !isSim;
+  });
+  simOnlyNotes.forEach((el) => {
+    el.hidden = isSim;
+  });
+  syncDrawerPanels();
   if (!isSim) renderMetrics(null);
   syncParamLabels();
   if (viewSelect.value === "gradient") {
@@ -1469,7 +1518,9 @@ function refreshView() {
     renderTestGradient();
   } else {
     loadActiveView();
-    if (anatomySelect.value !== "phantom2d") loadScouts(false);
+    if (openPanels.localizer && anatomySelect.value !== "phantom2d") {
+      loadScouts(false);
+    }
   }
 }
 
@@ -1512,15 +1563,37 @@ function resetWindowLevel() {
 }
 
 canvas.addEventListener("mousedown", (e) => {
-  if (!roiMode || !currentDisplayValues || viewSelect.value === "gradient") return;
-  const pt = canvasPixelCoords(e);
-  roiDragStart = pt;
-  roiBox = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+  if (!currentDisplayValues || viewSelect.value === "gradient") return;
+  if (roiMode) {
+    const pt = canvasPixelCoords(e);
+    roiDragStart = pt;
+    roiBox = { x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y };
+    redrawMainViewport();
+    return;
+  }
+  wlDrag = {
+    x: e.clientX,
+    y: e.clientY,
+    w: windowWidth,
+    l: windowLevel,
+  };
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!wlDrag) return;
+  const dx = e.clientX - wlDrag.x;
+  const dy = e.clientY - wlDrag.y;
+  windowWidth = Math.max(0.1, Math.min(2.0, wlDrag.w + dx / 220));
+  windowLevel = Math.max(0.0, Math.min(1.0, wlDrag.l + dy / 220));
+  wlWindow.value = windowWidth.toFixed(2);
+  wlLevel.value = windowLevel.toFixed(2);
+  syncParamLabels();
   redrawMainViewport();
 });
 
 window.addEventListener("mouseup", () => {
   roiDragStart = null;
+  wlDrag = null;
   scoutDragPlane = null;
 });
 
@@ -1622,7 +1695,7 @@ compareBtn.addEventListener("click", () => {
   if (!compareCard.hidden) {
     compareCard.hidden = true;
     compareBtn.classList.remove("is-active");
-    compareBtn.textContent = "Pin A (Compare)";
+    compareBtn.textContent = "Compare";
     return;
   }
   compareCanvas.width = canvas.width;
@@ -1631,7 +1704,7 @@ compareBtn.addEventListener("click", () => {
   compareMeta.textContent = metaEl.textContent;
   compareCard.hidden = false;
   compareBtn.classList.add("is-active");
-  compareBtn.textContent = "Clear A";
+  compareBtn.textContent = "Exit Compare";
 });
 
 wlResetBtn.addEventListener("click", resetWindowLevel);
@@ -1716,24 +1789,46 @@ bwSelect.addEventListener("change", () => {
 });
 curveAxis.addEventListener("change", drawSignalCurve);
 seqSelect.addEventListener("change", () => {
+  clearActivePreset();
   syncParamLabels();
   if (viewSelect.value === "simulate") loadSimulation();
 });
-trSlider.addEventListener("input", scheduleSimulation);
-teSlider.addEventListener("input", scheduleSimulation);
-faSlider.addEventListener("input", scheduleSimulation);
-tiSlider.addEventListener("input", scheduleSimulation);
-etlSlider.addEventListener("input", scheduleSimulation);
-bvalSlider.addEventListener("input", scheduleSimulation);
+trSlider.addEventListener("input", () => {
+  clearActivePreset();
+  scheduleSimulation();
+});
+teSlider.addEventListener("input", () => {
+  clearActivePreset();
+  scheduleSimulation();
+});
+faSlider.addEventListener("input", () => {
+  clearActivePreset();
+  scheduleSimulation();
+});
+tiSlider.addEventListener("input", () => {
+  clearActivePreset();
+  scheduleSimulation();
+});
+etlSlider.addEventListener("input", () => {
+  clearActivePreset();
+  scheduleSimulation();
+});
+bvalSlider.addEventListener("input", () => {
+  clearActivePreset();
+  scheduleSimulation();
+});
 dwimodeSelect.addEventListener("change", () => {
+  clearActivePreset();
   syncParamLabels();
   if (viewSelect.value === "simulate") loadSimulation();
 });
 dixonmodeSelect.addEventListener("change", () => {
+  clearActivePreset();
   syncParamLabels();
   if (viewSelect.value === "simulate") loadSimulation();
 });
 qmrimodeSelect.addEventListener("change", () => {
+  clearActivePreset();
   syncParamLabels();
   if (viewSelect.value === "simulate") loadSimulation();
 });
@@ -1754,8 +1849,37 @@ presetButtons.forEach((btn) => {
     if (btn.dataset.dwimode) dwimodeSelect.value = btn.dataset.dwimode;
     if (btn.dataset.dixonmode) dixonmodeSelect.value = btn.dataset.dixonmode;
     if (btn.dataset.qmrimode) qmrimodeSelect.value = btn.dataset.qmrimode;
+    presetButtons.forEach((b) => b.classList.toggle("is-active", b === btn));
     syncParamLabels();
     loadSimulation();
+  });
+});
+
+simTabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.simTab;
+    simTabBtns.forEach((b) => {
+      const on = b === btn;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    simTabPanes.forEach((pane) => {
+      pane.hidden = pane.dataset.simPane !== target;
+    });
+  });
+});
+
+panelToggleBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const name = btn.dataset.panel;
+    if (!name || btn.disabled) return;
+    openPanels[name] = !openPanels[name];
+    syncDrawerPanels();
+    if (openPanels[name]) {
+      if (name === "localizer") loadScouts(false);
+      else if (name === "curve") drawSignalCurve();
+      else if (name === "psd") renderPsd();
+    }
   });
 });
 

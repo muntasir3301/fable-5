@@ -2460,6 +2460,589 @@ footer {
   text-decoration: underline;
 }
 
+/* 3-Zone Pinned Simulator Console (simulator.html) */
+body.sim-app {
+  height: 100vh;
+  overflow: hidden;
+}
+
+body.sim-app header {
+  flex: none;
+  padding: 9px 18px;
+}
+
+body.sim-app .header-container {
+  max-width: none;
+}
+
+body.sim-app .logo {
+  font-size: 18px;
+}
+
+body.sim-app .header-logo {
+  width: 26px;
+  height: 26px;
+}
+
+body.sim-app nav a {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.sim-shell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 316px minmax(0, 1fr) 288px;
+  gap: 10px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.sim-dock,
+.sim-stage,
+.sim-inspector {
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sim-dock,
+.sim-inspector {
+  display: flex;
+  flex-direction: column;
+}
+
+.sim-dock-head {
+  flex: none;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sim-dock-head .sim-status {
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+
+.sim-dock-head .sim-context-bar {
+  margin-top: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.sim-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sim-tab-btn {
+  padding: 8px 4px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.sim-tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.sim-tab-btn.is-active {
+  color: var(--accent-cyan);
+  border-bottom-color: var(--accent-cyan);
+}
+
+.sim-dock-body,
+.sim-inspector {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.sim-dock-body::-webkit-scrollbar,
+.sim-inspector::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sim-dock-body::-webkit-scrollbar-thumb,
+.sim-inspector::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.sim-dock-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.sim-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sim-tab-pane[hidden],
+.sim-sim-only[hidden],
+.sim-tab-note[hidden] {
+  display: none;
+}
+
+.sim-dock-body .sim-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sim-dock-body .sim-field select {
+  padding: 6px 8px;
+  font-size: 12.5px;
+}
+
+.sim-dock-body .sim-field label,
+.sim-dock-body .sim-slider-head {
+  font-size: 11.5px;
+}
+
+.sim-dock-body .sim-presets {
+  gap: 5px;
+}
+
+.sim-dock-body .sim-preset-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.sim-preset-btn.is-active {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.sim-group-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sim-tab-pane > .sim-group-label:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.sim-tab-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-viewport);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Zone B: Center Viewport Stage */
+.sim-stage {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-viewport);
+}
+
+.sim-stage-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sim-stage-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  overflow-wrap: anywhere;
+}
+
+.sim-stage-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sim-stage-tools[hidden] {
+  display: none;
+}
+
+.sim-stage-tools .sim-tool-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.sim-stage-tools .sim-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sim-tool-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-strong);
+  margin: 0 3px;
+}
+
+.sim-stage-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.sim-view-cell {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.sim-view-cell[hidden] {
+  display: none;
+}
+
+.sim-compare-cell {
+  border-left: 1px solid var(--border-subtle);
+  padding-left: 10px;
+}
+
+.sim-view-badge {
+  position: absolute;
+  top: 6px;
+  left: 14px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(6, 11, 22, 0.85);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--accent-cyan);
+}
+
+.sim-stage-canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  display: block;
+  border-radius: 4px;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+.sim-stage-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 7px 12px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sim-stage-foot[hidden] {
+  display: none;
+}
+
+.sim-wl-inline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.sim-wl-inline .sim-slider-group {
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.sim-wl-inline .sim-slider-head {
+  font-size: 11px;
+}
+
+.sim-stage-caption {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Toggleable Diagnostic Drawer */
+.sim-drawer {
+  flex: none;
+  height: 220px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: var(--bg-canvas);
+  border-top: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+
+.sim-drawer[hidden] {
+  display: none;
+}
+
+.sim-drawer-card {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.sim-drawer-card[hidden] {
+  display: none;
+}
+
+.sim-drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sim-drawer-head .viewport-params {
+  font-size: 10px;
+  color: var(--accent-cyan);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-drawer-head .sim-curve-select {
+  padding: 2px 6px;
+  font-size: 10.5px;
+}
+
+.sim-drawer-canvas-wrap,
+.sim-drawer-plot-wrap {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-viewport);
+}
+
+.sim-drawer-canvas-wrap {
+  container-type: size;
+}
+
+.sim-drawer-square {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  display: block;
+  image-rendering: pixelated;
+}
+
+.sim-drawer-plot {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.sim-drawer .sim-localizer-grid {
+  flex: 1;
+  min-height: 0;
+  padding: 6px;
+  gap: 5px;
+  align-content: center;
+}
+
+.sim-drawer .sim-scout-tab {
+  padding: 2px 5px;
+  font-size: 9.5px;
+}
+
+/* Zone C: Right Metrics & Inspector Dock */
+.sim-inspector {
+  padding: 12px;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.sim-metrics-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sim-metric-chip {
+  padding: 10px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-viewport);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sim-metric-chip span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.sim-metric-chip strong {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-chip-wide,
+.sim-kv-wide {
+  grid-column: 1 / -1;
+}
+
+.sim-inspector .sim-section h2,
+.sim-legend h2 {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.sim-inspector .sim-inspector-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sim-inspector .sim-kv {
+  padding: 6px 8px;
+}
+
+.sim-inspector .sim-kv span {
+  font-size: 10.5px;
+}
+
+.sim-inspector .sim-kv strong {
+  font-size: 12px;
+}
+
+.sim-inspector .sim-math-box {
+  margin-top: 0;
+}
+
+.sim-legend {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sim-legend dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  font-size: 11.5px;
+}
+
+.sim-legend dt {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.sim-legend dd {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+@media (max-width: 1080px) {
+  body.sim-app {
+    height: auto;
+    min-height: 100vh;
+    overflow: auto;
+  }
+
+  .sim-shell {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+
+  .sim-stage {
+    order: -1;
+    min-height: 460px;
+  }
+
+  .sim-view-cell {
+    min-height: 300px;
+  }
+
+  .sim-drawer {
+    height: auto;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .sim-drawer-canvas-wrap,
+  .sim-drawer-plot-wrap {
+    height: 170px;
+  }
+
+  .sim-dock-body {
+    max-height: 460px;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 900px) {
   .hero {
