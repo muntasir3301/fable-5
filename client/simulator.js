@@ -430,6 +430,7 @@ function renderTestGradient() {
   metaEl.textContent = `TEST GRADIENT • ${size}×${size}`;
   simCaption.textContent = "Gradient test pattern (offline / diagnostic mode).";
   resetInspector("Gradient test mode");
+  window.EngineSplash?.hide();
 }
 
 function decodeBase64Uint8(b64) {
@@ -1242,6 +1243,7 @@ async function detectEngine() {
   if (engineMode) return engineMode;
   if (engineDetectPromise) return engineDetectPromise;
 
+  window.EngineSplash?.setProgress(22, "Connecting to MRI engine...");
   engineDetectPromise = (async () => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 700);
@@ -1250,12 +1252,14 @@ async function detectEngine() {
       clearTimeout(timer);
       if (res.ok) {
         engineMode = "http";
+        window.EngineSplash?.setProgress(58, "Connected to local Python engine...");
         return engineMode;
       }
     } catch (err) {
       clearTimeout(timer);
     }
     engineMode = "pyodide";
+    window.EngineSplash?.setProgress(28, "Booting in-browser Pyodide engine...");
     return engineMode;
   })();
 
@@ -1270,6 +1274,7 @@ function ensureWorker() {
     if (msg.type === "progress") {
       statusEl.className = "sim-status";
       statusEl.textContent = msg.msg;
+      window.EngineSplash?.fromWorker(msg.msg);
       return;
     }
     if (msg.type === "ready") return;
@@ -1419,11 +1424,13 @@ async function loadSimulation() {
     statusEl.className = "sim-status is-online";
     statusEl.textContent = `Engine ready (${data.source})`;
     resetInspector("Hover canvas");
+    window.EngineSplash?.hide();
   } catch (err) {
     if (req !== requestId) return;
     statusEl.className = "sim-status is-offline";
     statusEl.textContent = "Engine offline — run python engine/api.py or serve repo root with npx serve .";
     renderTestGradient();
+    window.EngineSplash?.hide();
   }
 }
 
@@ -1458,11 +1465,13 @@ async function loadPhantom() {
     statusEl.className = "sim-status is-online";
     statusEl.textContent = `Engine ready (${data.source})`;
     resetInspector("Hover canvas");
+    window.EngineSplash?.hide();
   } catch (err) {
     if (req !== requestId) return;
     statusEl.className = "sim-status is-offline";
     statusEl.textContent = "Engine offline — run python engine/api.py or serve repo root with npx serve .";
     renderTestGradient();
+    window.EngineSplash?.hide();
   }
 }
 

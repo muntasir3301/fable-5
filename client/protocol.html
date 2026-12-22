@@ -6,7 +6,15 @@
     <title>Fable-5 — Protocol Planner</title>
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="sim-app">
+    <div id="engine-splash" class="engine-splash" role="status" aria-live="polite">
+      <div class="splash-card">
+        <canvas id="splash-canvas" width="260" height="260" class="splash-canvas" aria-hidden="true"></canvas>
+        <h1 class="splash-title">Protocol Planner</h1>
+        <p id="splash-status" class="splash-status">Initializing scanner console...</p>
+      </div>
+    </div>
+
     <header>
       <div class="header-container">
         <a href="index.html" class="logo">
@@ -26,27 +34,14 @@
       </div>
     </header>
 
-    <main class="container">
-      <section class="hero sim-hero">
-        <span class="hero-badge">
-          <span class="pulse-dot" aria-hidden="true"></span>
-          Part 19 &bull; Protocol Planner Workspace
-        </span>
-        <h1>Clinical Exam Protocol Planner</h1>
-        <p class="lead">
-          Plan a multi-sequence MRI exam like a scanner console. Select a
-          region, prescribe each sequence on the three scouts, and click
-          <strong>Apply &amp; Acquire</strong> to build the study.
-        </p>
-      </section>
-
-      <section class="proto-layout">
-        <aside class="panel-box sim-panel proto-queue-panel">
+    <main class="proto-shell">
+      <!-- Zone A: Left Exam Worklist Dock -->
+      <aside class="sim-dock proto-dock" aria-label="Exam worklist">
+        <div class="sim-dock-head proto-dock-head">
           <div class="sim-status" id="proto-status">
             Connecting to MRI engine...
           </div>
-
-          <div class="sim-controls">
+          <div class="sim-controls proto-exam-controls">
             <div class="sim-field">
               <label for="exam-select">Exam Protocol</label>
               <select id="exam-select">
@@ -61,157 +56,180 @@
               </select>
             </div>
           </div>
+        </div>
 
-          <div class="sim-section">
-            <h2>Sequence Queue</h2>
-            <div class="proto-queue" id="proto-queue"></div>
-          </div>
+        <div class="sim-dock-body">
+          <div class="sim-group-label">Sequence Queue</div>
+          <div class="proto-queue" id="proto-queue"></div>
+        </div>
 
-          <div class="proto-summary" id="proto-summary">
-            <div class="sim-kv">
-              <span>Acquired</span>
+        <div class="proto-dock-foot" id="proto-summary">
+          <div class="sim-metrics-chips">
+            <div class="sim-metric-chip">
+              <span>ACQUIRED</span>
               <strong id="proto-count">0 / 0</strong>
             </div>
-            <div class="sim-kv">
-              <span>Total Scan Time</span>
+            <div class="sim-metric-chip">
+              <span>TOTAL TIME</span>
               <strong id="proto-total-time">0.0 s</strong>
             </div>
           </div>
-        </aside>
+        </div>
+      </aside>
 
-        <div class="proto-console">
-          <div class="scan-viewport">
-            <div class="viewport-bar">
-              <span class="viewport-label">3-PLANE SCOUT PRESCRIPTION</span>
-              <span class="viewport-params" id="proto-scout-meta">Click or drag scout to position slice</span>
-            </div>
-            <div class="sim-localizer-grid">
-              <div class="sim-scout-item">
-                <div class="sim-scout-tab" data-plane="axial">
-                  <span>AXIAL</span>
-                  <span id="pscout-val-axial">--</span>
-                </div>
-                <canvas id="pscout-axial" width="128" height="128" class="sim-scout-canvas" data-plane="axial"></canvas>
-              </div>
-              <div class="sim-scout-item">
-                <div class="sim-scout-tab" data-plane="coronal">
-                  <span>CORONAL</span>
-                  <span id="pscout-val-coronal">--</span>
-                </div>
-                <canvas id="pscout-coronal" width="128" height="128" class="sim-scout-canvas" data-plane="coronal"></canvas>
-              </div>
-              <div class="sim-scout-item">
-                <div class="sim-scout-tab" data-plane="sagittal">
-                  <span>SAGITTAL</span>
-                  <span id="pscout-val-sagittal">--</span>
-                </div>
-                <canvas id="pscout-sagittal" width="128" height="128" class="sim-scout-canvas" data-plane="sagittal"></canvas>
-              </div>
-            </div>
+      <!-- Zone B: Center Dual-Row Console Stage -->
+      <section class="sim-stage proto-stage" aria-label="Scout prescription and acquired series">
+        <div class="proto-scouts-pane">
+          <div class="sim-stage-head">
+            <span class="sim-stage-meta">3-PLANE SCOUT PRESCRIPTION</span>
+            <span class="sim-stage-caption" id="proto-scout-meta">Click or drag scout to position slice</span>
           </div>
-
-          <div class="panel-box sim-panel proto-controls">
-            <div class="proto-head">
-              <h2 id="proto-active-title">Select a sequence</h2>
-              <span class="viewport-params" id="proto-active-seq">--</span>
-            </div>
-
-            <div class="sim-controls">
-              <div class="sim-field">
-                <label for="proto-orient">Plane</label>
-                <select id="proto-orient">
-                  <option value="axial">Axial</option>
-                  <option value="coronal">Coronal</option>
-                  <option value="sagittal">Sagittal</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="proto-matrix">Matrix</label>
-                <select id="proto-matrix">
-                  <option value="256" selected>256&times;256</option>
-                  <option value="128">128&times;128</option>
-                  <option value="64">64&times;64</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="proto-accel">Parallel (R)</label>
-                <select id="proto-accel">
-                  <option value="1" selected>1&times; (Off)</option>
-                  <option value="2">2&times;</option>
-                  <option value="3">3&times;</option>
-                  <option value="4">4&times;</option>
-                </select>
-              </div>
-              <div class="sim-field">
-                <label for="proto-tr">TR (ms)</label>
-                <input id="proto-tr" type="number" min="5" max="12000" step="10" value="500" />
-              </div>
-              <div class="sim-field">
-                <label for="proto-te">TE (ms)</label>
-                <input id="proto-te" type="number" min="1" max="300" step="1" value="15" />
-              </div>
-            </div>
-
-            <div class="proto-sliders">
-              <div class="sim-slider-group">
-                <div class="sim-slider-head">
-                  <label for="proto-slice">Slice Position</label>
-                  <strong id="proto-slice-val">--</strong>
-                </div>
-                <input id="proto-slice" type="range" min="0" max="180" step="1" value="90" />
-              </div>
-              <div class="sim-slider-group">
-                <div class="sim-slider-head">
-                  <label for="proto-fov">FOV</label>
-                  <strong id="proto-fov-val">100%</strong>
-                </div>
-                <input id="proto-fov" type="range" min="50" max="100" step="5" value="100" />
-              </div>
-            </div>
-
-            <div class="proto-actions">
-              <button type="button" class="btn btn-primary" id="proto-acquire-btn">
-                Apply &amp; Acquire &#9656;
+          <div class="proto-scouts-grid">
+            <div class="proto-scout-box">
+              <button type="button" class="sim-scout-tab" data-plane="axial">
+                <span>AXIAL</span>
+                <span id="pscout-val-axial">--</span>
               </button>
-              <a href="simulator.html" class="btn btn-secondary" id="proto-open-sim">
-                Open in Simulator &rarr;
-              </a>
+              <div class="proto-scout-cell">
+                <canvas id="pscout-axial" width="128" height="128" class="proto-scout-canvas" data-plane="axial"></canvas>
+              </div>
+            </div>
+            <div class="proto-scout-box">
+              <button type="button" class="sim-scout-tab" data-plane="coronal">
+                <span>CORONAL</span>
+                <span id="pscout-val-coronal">--</span>
+              </button>
+              <div class="proto-scout-cell">
+                <canvas id="pscout-coronal" width="128" height="128" class="proto-scout-canvas" data-plane="coronal"></canvas>
+              </div>
+            </div>
+            <div class="proto-scout-box">
+              <button type="button" class="sim-scout-tab" data-plane="sagittal">
+                <span>SAGITTAL</span>
+                <span id="pscout-val-sagittal">--</span>
+              </button>
+              <div class="proto-scout-cell">
+                <canvas id="pscout-sagittal" width="128" height="128" class="proto-scout-canvas" data-plane="sagittal"></canvas>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div class="scan-viewport">
-            <div class="viewport-bar">
-              <span class="viewport-label">ACQUIRED SERIES</span>
-              <span class="viewport-params" id="proto-result-meta">Not acquired yet</span>
+        <div class="proto-viewer-pane">
+          <div class="sim-stage-head">
+            <span class="sim-stage-meta">ACQUIRED SERIES</span>
+            <span class="sim-stage-caption" id="proto-result-meta">Not acquired yet</span>
+          </div>
+          <div class="sim-view-cell">
+            <canvas id="proto-result-canvas" width="256" height="256" class="sim-stage-canvas"></canvas>
+            <div class="proto-empty-hint" id="proto-empty-hint">
+              Prescribe slice on scouts &amp; click <strong>Apply &amp; Acquire</strong>
             </div>
-            <div class="sim-canvas-wrap">
-              <canvas id="proto-result-canvas" width="256" height="256" class="sim-canvas"></canvas>
-            </div>
-            <div class="image-caption" id="proto-readout">
-              Click <strong>Apply &amp; Acquire</strong> to scan the selected sequence.
-            </div>
+          </div>
+          <div class="sim-stage-foot">
+            <span class="sim-stage-caption" id="proto-readout">
+              Adjust prescription on the scouts, then click Apply &amp; Acquire.
+            </span>
           </div>
         </div>
       </section>
+
+      <!-- Zone C: Right Prescription & Acquire Dock -->
+      <aside class="sim-inspector proto-rx-dock" aria-label="Sequence prescription">
+        <div class="proto-rx-head">
+          <div class="sim-group-label">Active Prescription</div>
+          <div class="proto-head">
+            <h2 id="proto-active-title">Select a sequence</h2>
+            <span class="proto-seq-badge" id="proto-active-seq">--</span>
+          </div>
+        </div>
+
+        <div class="sim-metrics-chips">
+          <div class="sim-metric-chip">
+            <span>SERIES TIME</span>
+            <strong id="proto-series-time">--</strong>
+          </div>
+          <div class="sim-metric-chip">
+            <span>REL. SNR</span>
+            <strong id="proto-series-snr">--</strong>
+          </div>
+        </div>
+
+        <div class="sim-group-label">Geometry &amp; Timing</div>
+        <div class="sim-controls proto-rx-controls">
+          <div class="sim-field">
+            <label for="proto-orient">Plane</label>
+            <select id="proto-orient">
+              <option value="axial">Axial</option>
+              <option value="coronal">Coronal</option>
+              <option value="sagittal">Sagittal</option>
+            </select>
+          </div>
+          <div class="sim-field">
+            <label for="proto-matrix">Matrix</label>
+            <select id="proto-matrix">
+              <option value="256" selected>256&times;256</option>
+              <option value="128">128&times;128</option>
+              <option value="64">64&times;64</option>
+            </select>
+          </div>
+          <div class="sim-field">
+            <label for="proto-accel">Parallel (R)</label>
+            <select id="proto-accel">
+              <option value="1" selected>1&times; (Off)</option>
+              <option value="2">2&times;</option>
+              <option value="3">3&times;</option>
+              <option value="4">4&times;</option>
+            </select>
+          </div>
+          <div class="sim-field">
+            <label for="proto-tr">TR (ms)</label>
+            <input id="proto-tr" type="number" min="5" max="12000" step="10" value="500" />
+          </div>
+          <div class="sim-field">
+            <label for="proto-te">TE (ms)</label>
+            <input id="proto-te" type="number" min="1" max="300" step="1" value="15" />
+          </div>
+        </div>
+
+        <div class="sim-slider-group">
+          <div class="sim-slider-head">
+            <label for="proto-slice">Slice Position</label>
+            <strong id="proto-slice-val">--</strong>
+          </div>
+          <input id="proto-slice" type="range" min="0" max="180" step="1" value="90" />
+        </div>
+
+        <div class="sim-slider-group">
+          <div class="sim-slider-head">
+            <label for="proto-fov">FOV</label>
+            <strong id="proto-fov-val">100%</strong>
+          </div>
+          <input id="proto-fov" type="range" min="50" max="100" step="5" value="100" />
+        </div>
+
+        <div class="proto-rx-actions">
+          <button type="button" class="btn btn-primary proto-btn-full" id="proto-acquire-btn">
+            Apply &amp; Acquire &#9656;
+          </button>
+          <a href="simulator.html" class="btn btn-secondary proto-btn-full" id="proto-open-sim">
+            Open in Simulator &rarr;
+          </a>
+        </div>
+
+        <div class="sim-legend">
+          <h2>Console Controls</h2>
+          <dl>
+            <dt>Drag Scout</dt><dd>Set Slice</dd>
+            <dt>Click Plane</dt><dd>Switch Orient</dd>
+            <dt>Scroll Series</dt><dd>Page Slices</dd>
+          </dl>
+        </div>
+      </aside>
     </main>
 
-    <footer>
-      <div class="footer-inner">
-        <p>&copy; 2026 Fable-5 Project &bull; Interactive MRI Physics Learning Platform</p>
-        <div class="footer-links">
-          <a href="index.html">Home</a>
-          <a href="simulator.html">Simulator</a>
-          <a href="protocol.html">Planner</a>
-          <a href="courses.html">Courses</a>
-          <a href="quiz.html">Quiz</a>
-          <a href="reference.html">Reference</a>
-          <a href="login.html">Login</a>
-          <a href="register.html">Register</a>
-        </div>
-      </div>
-    </footer>
-
     <script src="auth.js"></script>
+    <script src="splash.js"></script>
     <script src="protocol.js"></script>
   </body>
 </html>

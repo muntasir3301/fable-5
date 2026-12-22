@@ -9,6 +9,9 @@ const fieldSelect = document.getElementById("proto-field");
 const queueEl = document.getElementById("proto-queue");
 const countEl = document.getElementById("proto-count");
 const totalTimeEl = document.getElementById("proto-total-time");
+const seriesTimeEl = document.getElementById("proto-series-time");
+const seriesSnrEl = document.getElementById("proto-series-snr");
+const emptyHintEl = document.getElementById("proto-empty-hint");
 const activeTitleEl = document.getElementById("proto-active-title");
 const activeSeqEl = document.getElementById("proto-active-seq");
 const orientSelect = document.getElementById("proto-orient");
@@ -112,6 +115,7 @@ function clearResultCanvas() {
 async function detectEngine() {
   if (engineMode) return engineMode;
   if (engineDetectPromise) return engineDetectPromise;
+  window.EngineSplash?.setProgress(22, "Connecting to MRI engine...");
   engineDetectPromise = (async () => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 700);
@@ -120,12 +124,14 @@ async function detectEngine() {
       clearTimeout(timer);
       if (res.ok) {
         engineMode = "http";
+        window.EngineSplash?.setProgress(58, "Connected to local Python engine...");
         return engineMode;
       }
     } catch (err) {
       clearTimeout(timer);
     }
     engineMode = "pyodide";
+    window.EngineSplash?.setProgress(28, "Booting in-browser Pyodide engine...");
     return engineMode;
   })();
   return engineDetectPromise;
@@ -139,6 +145,7 @@ function ensureWorker() {
     if (msg.type === "progress") {
       statusEl.className = "sim-status";
       statusEl.textContent = msg.msg;
+      window.EngineSplash?.fromWorker(msg.msg);
       return;
     }
     if (msg.type === "ready") return;
@@ -260,13 +267,19 @@ function syncControlsFromActive() {
 
   if (item.image) {
     renderFloatToCanvas(resultCanvas, item.image, item.imageSize);
+    if (emptyHintEl) emptyHintEl.hidden = true;
     resultMeta.textContent = `${fieldSelect.value} • ${item.label} • ${p.orientation.toUpperCase()} ${item.sliceIdx}/${item.maxSlice}`;
     const snr = item.metrics?.rel_snr != null ? ` • SNR ${item.metrics.rel_snr}` : "";
     readoutEl.textContent = `Acquired • ${fmtTime(item.metrics?.scan_time_sec)}${snr} — scroll wheel to page slices.`;
+    if (seriesTimeEl) seriesTimeEl.textContent = fmtTime(item.metrics?.scan_time_sec);
+    if (seriesSnrEl) seriesSnrEl.textContent = item.metrics?.rel_snr != null ? String(item.metrics.rel_snr) : "--";
   } else {
     clearResultCanvas();
+    if (emptyHintEl) emptyHintEl.hidden = false;
     resultMeta.textContent = "Not acquired yet";
     readoutEl.textContent = "Adjust prescription on the scouts, then click Apply & Acquire.";
+    if (seriesTimeEl) seriesTimeEl.textContent = "--";
+    if (seriesSnrEl) seriesSnrEl.textContent = "--";
   }
 }
 
@@ -389,9 +402,11 @@ async function loadScouts(anatomy, reset = false) {
     statusEl.textContent = `Engine ready (${data.source})`;
     syncControlsFromActive();
     redrawScouts();
+    window.EngineSplash?.hide();
   } catch (err) {
     statusEl.className = "sim-status is-offline";
     statusEl.textContent = "Engine offline — run python engine/api.py or npx serve .";
+    window.EngineSplash?.hide();
   }
 }
 
@@ -582,6 +597,17 @@ function bindEvents() {
   window.addEventListener("mouseup", () => {
     scoutDragPlane = null;
   });
+  scoutTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const plane = tab.dataset.plane;
+      const item = activeItem();
+      if (!plane || !item || item.plan.orientation === plane) return;
+      item.plan.orientation = plane;
+      item.plan.slice = scoutState.coords[plane];
+      syncControlsFromActive();
+      redrawScouts();
+    });
+  });
   for (const plane of ["axial", "coronal", "sagittal"]) {
     const sc = scoutCanvases[plane];
     sc.addEventListener("mousedown", (e) => {
@@ -626,6 +652,7 @@ async function init() {
   } catch (err) {
     statusEl.className = "sim-status is-offline";
     statusEl.textContent = "Engine offline — run python engine/api.py or npx serve .";
+    window.EngineSplash?.hide();
   }
 }
 

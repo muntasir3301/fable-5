@@ -7,6 +7,14 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body class="sim-app">
+    <div id="engine-splash" class="engine-splash" role="status" aria-live="polite">
+      <div class="splash-card">
+        <canvas id="splash-canvas" width="260" height="260" class="splash-canvas" aria-hidden="true"></canvas>
+        <h1 class="splash-title">Fable-5 Engine</h1>
+        <p id="splash-status" class="splash-status">Initializing MRI physics engine...</p>
+      </div>
+    </div>
+
     <header>
       <div class="header-container">
         <a href="index.html" class="logo">
@@ -638,6 +646,7 @@
 
     <script src="auth.js"></script>
     <script src="psd.js"></script>
+    <script src="splash.js"></script>
     <script src="simulator.js"></script>
   </body>
 </html>
