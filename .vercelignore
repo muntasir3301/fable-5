@@ -1,0 +1,8 @@
+server/
+ref/
+temp/
+*.pdf
+*.pptx
+ENGINE_PLAN.md
+GEMINI.md
+engine/__pycache__/

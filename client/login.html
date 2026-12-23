@@ -53,14 +53,25 @@
 
             <div class="form-field">
               <label for="login-password">Password</label>
-              <input
-                id="login-password"
-                name="password"
-                type="password"
-                placeholder="Enter your password"
-                autocomplete="current-password"
-                required
-              />
+              <div class="password-wrap">
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-target="login-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  Show
+                </button>
+              </div>
             </div>
 
             <p id="authMessage" class="auth-message is-hidden" role="alert" aria-live="polite"></p>

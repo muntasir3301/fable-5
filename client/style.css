@@ -1750,6 +1750,37 @@ tbody tr:last-child td {
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
 }
 
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  padding-right: 64px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  color: var(--accent-cyan);
+  outline: none;
+}
+
 .auth-submit {
   width: 100%;
   margin-top: 4px;
